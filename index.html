@@ -630,7 +630,7 @@
       if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
         try {
           mediaStreamAtivo = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { ideal: "environment" }, width: { ideal: 800 } },
+            video: { facingMode: { ideal: "environment" }, width: { ideal: 1024 } },
             audio: false
           });
           const video = document.getElementById(`videoStream${sfx}`);
@@ -663,8 +663,7 @@
       const sfx = getSufixoModo(modo);
       const video = document.getElementById(`videoStream${sfx}`);
 
-      // Já captura redimensionado em 640px para não gastar tempo duplo de canvas
-      const maxDim = 640;
+      const maxDim = 800;
       let width = video.videoWidth;
       let height = video.videoHeight;
       if (width > height && width > maxDim) {
@@ -682,13 +681,13 @@
 
       fecharTodasCameras();
 
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.65);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
       const base64Data = dataUrl.split(',')[1];
       executarFluxoComBase64(base64Data, dataUrl, modo);
     }
 
     // ==========================================
-    // 4. PROCESSAMENTO ULTRA-RÁPIDO (640PX + FLASH-LITE)
+    // 4. PROCESSAMENTO OTIMIZADO (800PX + FLASH)
     // ==========================================
     function iniciarContadorEstacionar(segundosMax) {
       let restante = segundosMax;
@@ -713,8 +712,7 @@
       if (!file) return;
 
       try {
-        // 640px com qualidade 0.65 gera ~45 KB: upload instantâneo mesmo em garagem
-        const dataUrl = await redimensionarImagemDataUrl(file, 640, 0.65);
+        const dataUrl = await redimensionarImagemDataUrl(file, 800, 0.78);
         const base64Data = dataUrl.split(',')[1];
         await executarFluxoComBase64(base64Data, dataUrl, modo);
       } catch (err) {
@@ -755,7 +753,7 @@
         const leituraIA = await analisarComGemini(base64Data, apiKey, timeoutMs);
 
         if (modo === 'estacionar') {
-          prepararRegistroEstacionado(leituraIA, false);
+          prepararRegistroEstacionado(leituraIA, null);
         } else if (modo === 'conferencia') {
           executarConferencia(leituraIA);
         } else if (modo === 'entrega') {
@@ -764,7 +762,10 @@
       } catch (err) {
         console.error(err);
         if (modo === 'estacionar') {
-          prepararRegistroEstacionado(null, err.name === 'AbortError');
+          const msgErro = err.name === 'AbortError'
+            ? '⏱️ Tempo limite de 15s atingido. Preencha os dados manualmente e toque em Confirmar.'
+            : `⚠️ Falha na leitura automática (${err.message}). Preencha os dados manualmente e confirme.`;
+          prepararRegistroEstacionado(null, msgErro);
         } else {
           alert('Erro ao analisar imagem: ' + err.message);
         }
@@ -807,31 +808,32 @@
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
-      // Modelos Flash-Lite respondem em ~1s sem gastar tempo em thinking interno
       const modelosRapidos = [
-        'gemini-2.5-flash-lite',
-        'gemini-2.5-flash'
+        'gemini-2.5-flash',
+        'gemini-flash-latest'
       ];
 
       try {
-        const systemInstruction = `Extraia dados de garagem/estacionamento no Brasil em JSON:
-- placa: 7 caracteres maiúsculos sem hífen (ABC1D23 ou ABC1234) ou null.
-- veiculo_descricao: modelo e cor (ex: "HB20 Prata").
-- numero_vaga: número/código da vaga no chão/parede ou null.
-- setor_ou_cor: setor, subsolo ou cor da parede/coluna (ex: "Setor B", "Faixa Amarela") ou null.
-- posicionamento: "Dentro da vaga", "Invadindo vaga vizinha" ou "Indeterminado".`;
+        const systemInstruction = `Você é um sistema de visão computacional especializado em estacionamentos e garagens no Brasil.
+Analise a foto do veículo e extraia os dados no schema JSON solicitado.
+
+Regras:
+1. Placa: Extraia os 7 caracteres no padrão brasileiro (ABC1D23 ou ABC1234), em maiúsculas e sem hífen. Se ilegível, retorne null.
+2. Veículo: Marca, modelo aproximado e cor da lataria (ex: "Hyundai HB20 Prata").
+3. Número da Vaga: Leia o número ou código pintado no chão ou parede alinhada ao veículo em foco (ex: "101", "42", "15B"). Se não houver número visível, retorne null.
+4. Setor ou Cor do Ambiente: Identifique setor, bloco, subsolo ou cor predominante pintada nas colunas/paredes da vaga (ex: "Setor B", "Subsolo 1", "Faixa Amarela na Parede"). Se não houver, retorne null.
+5. Posicionamento: Indique se o carro está dentro das faixas ou invadindo a vaga ao lado.`;
 
         const payload = {
           systemInstruction: { parts: [{ text: systemInstruction }] },
           contents: [{
             parts: [
-              { text: "Leia placa, veículo, vaga e setor/cor." },
+              { text: "Extraia a placa, veículo, número da vaga e setor/cor desta imagem." },
               { inlineData: { mimeType: "image/jpeg", data: base64Image } }
             ]
           }],
           generationConfig: {
-            temperature: 0,
-            thinkingConfig: { thinkingBudget: 0 },
+            temperature: 0.1,
             responseMimeType: "application/json",
             responseSchema: {
               type: "OBJECT",
@@ -883,7 +885,7 @@
           }
         }
 
-        throw ultimoErro || new Error("Não foi possível analisar a imagem no momento. Tente novamente.");
+        throw ultimoErro || new Error("Não foi possível analisar a imagem no momento.");
       } finally {
         clearTimeout(timeoutId);
       }
@@ -892,7 +894,7 @@
     // ==========================================
     // 5. LÓGICA ABA 1: ESTACIONAR E ENTREGAR
     // ==========================================
-    function prepararRegistroEstacionado(leitura, estourouTempo) {
+    function prepararRegistroEstacionado(leitura, erroMensagem) {
       const card = document.getElementById('cardRegistroEstacionar');
       const badge = document.getElementById('badgeRegistroEst');
       const aviso = document.getElementById('avisoRegistroEst');
@@ -911,15 +913,15 @@
       const faltouVaga = !localDetectado;
       const nomeValet = operadorAtual ? operadorAtual.nome : 'Operador';
 
-      if (estourouTempo || faltouVaga) {
+      if (erroMensagem || faltouVaga) {
         registroPendenteId = null;
 
         card.className = 'bg-slate-800 border-2 border-amber-500 rounded-2xl p-4 space-y-3 shadow-xl transition-all';
         badge.className = 'bg-amber-500 text-slate-950 text-xs font-extrabold uppercase px-2.5 py-0.5 rounded';
         badge.textContent = 'Preencher Vaga';
 
-        aviso.textContent = estourouTempo
-          ? '⏱️ Tempo limite de 15s atingido. Preencha os dados manualmente e toque em Confirmar.'
+        aviso.textContent = erroMensagem
+          ? erroMensagem
           : '📍 Não foi possível ler o número/setor da vaga na foto. Informe a vaga abaixo e confirme.';
         aviso.classList.remove('hidden');
 
