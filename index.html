@@ -312,7 +312,8 @@
           <div id="entregaVeiculoLocal" class="text-xs text-amber-300 truncate">-</div>
           <div id="entregaOperadorRetirada" class="text-[11px] text-emerald-400 mt-1">Retirada por: -</div>
         </div>
-        <div id="entregaPlacaEsperada" class="font-mono font-extrabold text-base bg-slate-950 text-white px-3 py-1.5 rounded-lg border border-slate-600 shrink-0">
+        <!-- Oculto por padrão no modo digitação para evitar que o valet apenas copie a placa -->
+        <div id="entregaPlacaEsperada" class="hidden font-mono font-extrabold text-base bg-slate-950 text-white px-3 py-1.5 rounded-lg border border-slate-600 shrink-0">
           ---
         </div>
       </div>
@@ -676,7 +677,7 @@
     }
 
     // ==========================================
-    // 4. PROCESSAMENTO DIRETO E RÁPIDO (SEM LISTMODELS)
+    // 4. PROCESSAMENTO DIRETO E RÁPIDO
     // ==========================================
     function iniciarContadorEstacionar(segundosMax) {
       let restante = segundosMax;
@@ -993,7 +994,9 @@ Regras:
       document.getElementById('entregaVeiculoNome').textContent = carro.veiculo;
       document.getElementById('entregaVeiculoLocal').textContent = `📍 ${carro.local}`;
       document.getElementById('entregaOperadorRetirada').textContent = `Retirada por: ${nomeValet}`;
-      document.getElementById('entregaPlacaEsperada').textContent = carro.placa;
+
+      const badgePlaca = document.getElementById('entregaPlacaEsperada');
+      badgePlaca.textContent = carro.placa;
 
       document.getElementById('feedbackEntrega').classList.add('hidden');
       document.getElementById('btnForcarEntrega').classList.add('hidden');
@@ -1002,9 +1005,12 @@ Regras:
       const boxFoto = document.getElementById('boxFotoEntregaWrapper');
 
       if (featureEntregaPorFoto) {
+        badgePlaca.classList.remove('hidden');
         boxDigitacao.classList.add('hidden');
         boxFoto.classList.remove('hidden');
       } else {
+        // Oculta a placa no modal para o valet precisar conferir no veículo físico
+        badgePlaca.classList.add('hidden');
         boxFoto.classList.add('hidden');
         boxDigitacao.classList.remove('hidden');
         const inputPlaca = document.getElementById('inputPlacaEntrega');
@@ -1078,7 +1084,7 @@ Regras:
       } else {
         boxFeedback.classList.add('bg-rose-950', 'border-rose-500', 'text-rose-100');
         titulo.textContent = '🚨 Placa Não Confere!';
-        msg.textContent = `Você digitou "${digitadaRaw}", mas o veículo selecionado tem placa "${veiculoEmEntrega.placa}". Verifique se está retirando o carro correto.`;
+        msg.textContent = `A placa digitada "${digitadaRaw}" não corresponde ao veículo selecionado. Confira a placa física do carro antes de liberar.`;
         btnForcar.classList.remove('hidden');
       }
     }
