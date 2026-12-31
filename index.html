@@ -119,8 +119,8 @@
           <img id="previewImgEst" class="max-h-64 object-contain" alt="Preview Estacionar">
           <div id="loadingOverlayEst" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center">
             <div class="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-3"></div>
-            <p id="loadingTextoEst" class="font-semibold text-white">Analisando vaga...</p>
-            <p id="loadingTimerEst" class="text-xs text-blue-300 mt-1 font-mono">Limite: 15s</p>
+            <p class="font-semibold text-white">Analisando imagem...</p>
+            <p id="loadingTimerEst" class="text-xs text-blue-300 mt-1 font-mono">Tempo restante: 15s</p>
           </div>
         </div>
 
@@ -166,7 +166,7 @@
           <div id="listaPatio" class="space-y-2.5"></div>
         </div>
 
-        <!-- Histórico de Veículos Entregues (com rastreio de quem retirou) -->
+        <!-- Histórico de Veículos Entregues -->
         <div id="secaoEntregues" class="hidden space-y-2.5 pt-2 border-t border-slate-800">
           <div class="flex justify-between items-center">
             <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -224,7 +224,7 @@
           <img id="previewImgConf" class="max-h-64 object-contain" alt="Preview Conferência">
           <div id="loadingOverlayConf" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center">
             <div class="w-10 h-10 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mb-3"></div>
-            <p id="loadingTextoConf" class="font-semibold text-white">Auditando vaga...</p>
+            <p class="font-semibold text-white">Auditando vaga e veículo...</p>
           </div>
         </div>
 
@@ -346,7 +346,7 @@
 
       <div id="loadingOverlayEnt" class="hidden py-6 text-center space-y-2">
         <div class="w-9 h-9 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
-        <p id="loadingTextoEnt" class="text-sm font-semibold text-white">Conferindo placa...</p>
+        <p class="text-sm font-semibold text-white">Conferindo placa do veículo...</p>
       </div>
 
       <div id="feedbackEntrega" class="hidden rounded-xl p-3.5 border text-xs space-y-2.5">
@@ -398,7 +398,7 @@
       { "vaga": "42",  "setor": "Setor B",    "apto": "82-B", "morador": "Fernanda Lima", "placas": ["KLM5N67"] }
     ];
 
-    let operadorAtual = null; // { nome, cpf }
+    let operadorAtual = null;
     let carrosEstacionados = [];
     let carrosEntregues = [];
     let registroPendenteId = null;
@@ -632,7 +632,7 @@
     }
 
     // ==========================================
-    // 4. PROCESSAMENTO DE IMAGEM E GEMINI API
+    // 4. PROCESSAMENTO DIRETO E RÁPIDO (SEM LISTMODELS)
     // ==========================================
     function iniciarContadorEstacionar(segundosMax) {
       let restante = segundosMax;
@@ -686,7 +686,7 @@
         }
 
         const timeoutMs = modo === 'estacionar' ? 15000 : 30000;
-        const leituraIA = await analisarComGemini(base64Data, apiKey, `loadingTexto${sfx}`, timeoutMs);
+        const leituraIA = await analisarComGemini(base64Data, apiKey, timeoutMs);
 
         if (modo === 'estacionar') {
           prepararRegistroEstacionado(leituraIA, false);
@@ -739,36 +739,17 @@
       });
     }
 
-    async function obterModelosDisponiveis(apiKey, signal) {
-      const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`, { signal });
-      if (!resp.ok) {
-        const err = await resp.json().catch(() => ({}));
-        throw new Error(err.error?.message || "Não foi possível validar sua API Key.");
-      }
-      const data = await resp.json();
-
-      const validos = (data.models || [])
-        .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
-        .map(m => m.name.replace('models/', ''));
-
-      const flash = validos.filter(nome => nome.includes('flash') && !nome.includes('8b') && !nome.includes('thinking') && !nome.includes('audio') && !nome.includes('image'));
-      const outros = validos.filter(nome => !flash.includes(nome) && nome.startsWith('gemini-'));
-      return [...flash, ...outros];
-    }
-
-    async function analisarComGemini(base64Image, apiKey, loadingLabelId, timeoutMs = 30000) {
+    async function analisarComGemini(base64Image, apiKey, timeoutMs = 30000) {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
+      // Chamada direta aos aliases rápidos oficiais (sem consulta extra de ListModels)
+      const modelosDiretos = [
+        'gemini-flash-latest',
+        'gemini-flash-lite-latest'
+      ];
+
       try {
-        const lbl = document.getElementById(loadingLabelId);
-        if (lbl) lbl.textContent = "Verificando modelos...";
-
-        const modelosDisponiveis = await obterModelosDisponiveis(apiKey, controller.signal);
-        if (modelosDisponiveis.length === 0) {
-          throw new Error("Nenhum modelo compatível encontrado para esta chave API.");
-        }
-
         const systemInstruction = `Você é um sistema de visão computacional especializado em estacionamentos e garagens no Brasil.
 Analise a foto do veículo e extraia os dados no schema JSON solicitado.
 
@@ -809,10 +790,8 @@ Regras:
 
         let ultimoErro = null;
 
-        for (const modelo of modelosDisponiveis) {
+        for (const modelo of modelosDiretos) {
           try {
-            if (lbl) lbl.textContent = `Analisando (${modelo})...`;
-
             const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${apiKey}`;
             const response = await fetch(endpoint, {
               method: 'POST',
@@ -824,7 +803,7 @@ Regras:
             if (!response.ok) {
               const errData = await response.json().catch(() => ({}));
               const msg = errData.error?.message || `HTTP ${response.status}`;
-              if (response.status === 503 || response.status === 429 || response.status === 404 || response.status === 400 || msg.toLowerCase().includes('high demand')) {
+              if (response.status === 503 || response.status === 429 || response.status === 404 || msg.toLowerCase().includes('high demand')) {
                 ultimoErro = new Error(msg);
                 continue;
               }
@@ -842,7 +821,7 @@ Regras:
           }
         }
 
-        throw ultimoErro || new Error("Todos os modelos disponíveis falharam. Tente novamente.");
+        throw ultimoErro || new Error("Não foi possível analisar a imagem no momento. Tente novamente.");
       } finally {
         clearTimeout(timeoutId);
       }
