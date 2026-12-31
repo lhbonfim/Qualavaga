@@ -9,222 +9,287 @@
     body { -webkit-tap-highlight-color: transparent; }
   </style>
 </head>
-<body class="bg-slate-900 text-slate-100 min-h-screen font-sans pb-24">
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans">
 
-  <!-- Header -->
-  <header class="bg-slate-800 border-b border-slate-700 px-4 py-3 sticky top-0 z-20 flex justify-between items-center">
-    <div>
-      <h1 id="headerTitle" class="text-lg font-bold text-white leading-tight">Estacionar Veículo</h1>
-      <p id="headerSubtitle" class="text-xs text-slate-400">Registro rápido de vaga • Valet</p>
-    </div>
-    <button type="button" onclick="toggleModal('modalConfig')" class="bg-slate-700 hover:bg-slate-600 text-xs font-medium px-3 py-2 rounded-lg border border-slate-600">
-      ⚙️ Config
-    </button>
-  </header>
-
-  <main class="max-w-md mx-auto p-4 space-y-5">
-
-    <!-- Alerta de API Key ausente -->
-    <div id="apiKeyBanner" class="hidden bg-amber-900/50 border border-amber-500/50 text-amber-200 p-3 rounded-xl text-sm flex items-center justify-between gap-2">
-      <span>Configure sua Gemini API Key para começar.</span>
-      <button type="button" onclick="toggleModal('modalConfig')" class="bg-amber-500 text-slate-950 font-bold px-3 py-1.5 rounded-lg text-xs shrink-0">
-        Configurar
-      </button>
-    </div>
-
-    <!-- ========================================== -->
-    <!-- ABA 1: ESTACIONAR (VALET)                  -->
-    <!-- ========================================== -->
-    <div id="abaEstacionar" class="space-y-5">
-      
-      <div class="bg-slate-800 border border-slate-700 rounded-2xl p-4 text-center space-y-3 shadow-lg">
-        <div id="cameraLiveBoxEst" class="hidden space-y-3">
-          <video id="videoStreamEst" autoplay playsinline class="w-full rounded-xl bg-black aspect-video object-cover border border-slate-600"></video>
-          <div class="flex gap-2">
-            <button type="button" onclick="capturarFrameVideo('estacionar')" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 rounded-xl shadow">
-              📸 Bater Foto Agora
-            </button>
-            <button type="button" onclick="fecharTodasCameras()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold px-4 rounded-xl">
-              Cancelar
-            </button>
-          </div>
+  <!-- ========================================== -->
+  <!-- TELA DE LOGIN DO VALET                     -->
+  <!-- ========================================== -->
+  <div id="telaLogin" class="min-h-screen flex flex-col items-center justify-center p-5 bg-slate-950">
+    <div class="max-w-md w-full bg-slate-800 border border-slate-700 rounded-2xl p-6 space-y-6 shadow-2xl">
+      <div class="text-center space-y-1.5">
+        <div class="w-14 h-14 bg-blue-600/20 border border-blue-500/40 rounded-2xl flex items-center justify-center mx-auto text-3xl mb-2">
+          🚘
         </div>
+        <h1 class="text-xl font-bold text-white">Acesso do Operador (Valet)</h1>
+        <p class="text-xs text-slate-400">Identifique-se para registrar entradas e retiradas de veículos</p>
+      </div>
 
-        <button type="button" id="btnAbrirCameraEst" onclick="abrirCameraNativa('estacionar')" class="w-full bg-blue-600 hover:bg-blue-500 active:scale-[0.99] transition text-white font-bold py-5 px-4 rounded-xl shadow-md flex flex-col items-center justify-center gap-1.5">
-          <span class="text-lg">📷 Registrar Carro na Vaga</span>
-          <span class="text-xs font-normal text-blue-200">Fotografe a placa + parede/cor/setor ou número</span>
-        </button>
-
-        <input type="file" id="cameraInputEst" accept="image/*" capture="environment" style="position:absolute;opacity:0;width:1px;height:1px;" onchange="processarImagem(event, 'estacionar')">
-
-        <div class="pt-1">
-          <label for="galleryInputEst" class="text-xs text-slate-400 underline cursor-pointer hover:text-slate-200">
-            Ou selecionar foto da galeria
+      <form onsubmit="realizarLogin(event)" class="space-y-4">
+        <div class="space-y-1.5">
+          <label for="loginNome" class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Nome Completo
           </label>
-          <input type="file" id="galleryInputEst" accept="image/*" class="hidden" onchange="processarImagem(event, 'estacionar')">
+          <input type="text" id="loginNome" required placeholder="Ex: João da Silva" autocomplete="name" class="w-full bg-slate-900 border border-slate-600 rounded-xl px-3.5 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500">
         </div>
+
+        <div class="space-y-1.5">
+          <label for="loginCpf" class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+            CPF
+          </label>
+          <input type="tel" id="loginCpf" required maxlength="14" oninput="mascaraCpf(this)" placeholder="000.000.000-00" class="w-full bg-slate-900 border border-slate-600 rounded-xl px-3.5 py-3 text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-blue-500">
+        </div>
+
+        <div id="loginErro" class="hidden text-xs text-rose-300 bg-rose-950/70 border border-rose-500/50 rounded-lg p-2.5 text-center"></div>
+
+        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 active:scale-[0.99] transition text-white font-bold py-3.5 rounded-xl shadow-lg text-sm">
+          Entrar no Sistema
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- APLICAÇÃO PRINCIPAL (APÓS LOGIN)           -->
+  <!-- ========================================== -->
+  <div id="appPrincipal" class="hidden pb-24">
+
+    <!-- Header -->
+    <header class="bg-slate-800 border-b border-slate-700 px-4 py-3 sticky top-0 z-20 flex justify-between items-center gap-2">
+      <div class="min-w-0">
+        <h1 id="headerTitle" class="text-base font-bold text-white leading-tight truncate">Estacionar Veículo</h1>
+        <p class="text-[11px] text-emerald-400 truncate">
+          👤 <span id="operadorLogadoNome" class="font-semibold">-</span>
+        </p>
       </div>
-
-      <!-- Preview e Loading Estacionar -->
-      <div id="previewContainerEst" class="hidden relative rounded-2xl overflow-hidden border border-slate-700 bg-black aspect-video flex items-center justify-center">
-        <img id="previewImgEst" class="max-h-64 object-contain" alt="Preview Estacionar">
-        <div id="loadingOverlayEst" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center">
-          <div class="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-3"></div>
-          <p id="loadingTextoEst" class="font-semibold text-white">Registrando vaga...</p>
-        </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="toggleModal('modalConfig')" class="bg-slate-700 hover:bg-slate-600 text-xs font-medium px-2.5 py-2 rounded-lg border border-slate-600">
+          ⚙️ Config
+        </button>
+        <button type="button" onclick="realizarLogout()" title="Trocar operador" class="bg-slate-700 hover:bg-rose-900/80 text-slate-300 hover:text-rose-200 text-xs font-medium px-2.5 py-2 rounded-lg border border-slate-600">
+          Sair
+        </button>
       </div>
+    </header>
 
-      <!-- Card de Confirmação / Edição Rápida -->
-      <div id="cardRegistroEstacionar" class="hidden bg-slate-800 border-2 border-emerald-500/80 rounded-2xl p-4 space-y-3 shadow-xl">
-        <div class="flex items-center justify-between">
-          <span class="bg-emerald-500 text-slate-950 text-xs font-extrabold uppercase px-2.5 py-0.5 rounded">Vaga Registrada</span>
-          <button type="button" onclick="document.getElementById('cardRegistroEstacionar').classList.add('hidden')" class="text-xs text-slate-400 hover:text-white">Fechar</button>
-        </div>
+    <main class="max-w-md mx-auto p-4 space-y-5">
 
-        <div class="grid grid-cols-2 gap-2.5 text-sm">
-          <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Placa</label>
-            <input type="text" id="editPlaca" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-1.5 font-mono font-bold text-white uppercase">
-          </div>
-          <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Vaga / Setor / Cor</label>
-            <input type="text" id="editLocal" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-1.5 font-bold text-white">
-          </div>
-          <div class="col-span-2">
-            <label class="block text-[11px] text-slate-400 mb-1">Veículo (Modelo / Cor)</label>
-            <input type="text" id="editVeiculo" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-1.5 text-slate-200">
-          </div>
-        </div>
-
-        <button type="button" onclick="salvarAtualizacaoRegistro()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-sm">
-          ✓ Confirmar Dados Salvos
+      <!-- Alerta de API Key ausente -->
+      <div id="apiKeyBanner" class="hidden bg-amber-900/50 border border-amber-500/50 text-amber-200 p-3 rounded-xl text-sm flex items-center justify-between gap-2">
+        <span>Configure sua Gemini API Key para começar.</span>
+        <button type="button" onclick="toggleModal('modalConfig')" class="bg-amber-500 text-slate-950 font-bold px-3 py-1.5 rounded-lg text-xs shrink-0">
+          Configurar
         </button>
       </div>
 
-      <!-- Busca e Lista de Veículos Estacionados -->
-      <div class="space-y-3">
-        <div class="flex justify-between items-center">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">
-            Carros Estacionados (<span id="contadorPatio">0</span>)
-          </h2>
-        </div>
-
-        <input type="text" id="buscaPatio" oninput="renderizarPatio()" placeholder="🔍 Buscar placa, modelo ou vaga..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-blue-500">
-
-        <div id="listaPatio" class="space-y-2.5"></div>
-      </div>
-    </div>
-
-    <!-- ========================================== -->
-    <!-- ABA 2: CONFERÊNCIA (CONDOMÍNIO)            -->
-    <!-- ========================================== -->
-    <div id="abaConferencia" class="hidden space-y-5">
-      
-      <div class="bg-slate-800 border border-slate-700 rounded-2xl p-4 text-center space-y-3 shadow-lg">
+      <!-- ========================================== -->
+      <!-- ABA 1: ESTACIONAR (VALET)                  -->
+      <!-- ========================================== -->
+      <div id="abaEstacionar" class="space-y-5">
         
-        <div class="text-left pb-1">
-          <label for="inputVagaManual" class="block text-xs font-semibold text-slate-300 mb-1">
-            Número da Vaga <span class="text-slate-400 font-normal">(opcional — preencha se não estiver visível na foto)</span>
-          </label>
-          <input type="text" id="inputVagaManual" placeholder="Ex: 101, 42, 15B..." class="w-full bg-slate-900 border border-slate-600 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
-        </div>
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl p-4 text-center space-y-3 shadow-lg">
+          <div id="cameraLiveBoxEst" class="hidden space-y-3">
+            <video id="videoStreamEst" autoplay playsinline class="w-full rounded-xl bg-black aspect-video object-cover border border-slate-600"></video>
+            <div class="flex gap-2">
+              <button type="button" onclick="capturarFrameVideo('estacionar')" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 rounded-xl shadow">
+                📸 Bater Foto Agora
+              </button>
+              <button type="button" onclick="fecharTodasCameras()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold px-4 rounded-xl">
+                Cancelar
+              </button>
+            </div>
+          </div>
 
-        <div id="cameraLiveBoxConf" class="hidden space-y-3">
-          <video id="videoStreamConf" autoplay playsinline class="w-full rounded-xl bg-black aspect-video object-cover border border-slate-600"></video>
-          <div class="flex gap-2">
-            <button type="button" onclick="capturarFrameVideo('conferencia')" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 rounded-xl shadow">
-              📸 Conferir Agora
-            </button>
-            <button type="button" onclick="fecharTodasCameras()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold px-4 rounded-xl">
-              Cancelar
-            </button>
+          <button type="button" id="btnAbrirCameraEst" onclick="abrirCameraNativa('estacionar')" class="w-full bg-blue-600 hover:bg-blue-500 active:scale-[0.99] transition text-white font-bold py-5 px-4 rounded-xl shadow-md flex flex-col items-center justify-center gap-1.5">
+            <span class="text-lg">📷 Registrar Carro na Vaga</span>
+            <span class="text-xs font-normal text-blue-200">Fotografe a placa + parede/cor/setor ou número</span>
+          </button>
+
+          <input type="file" id="cameraInputEst" accept="image/*" capture="environment" style="position:absolute;opacity:0;width:1px;height:1px;" onchange="processarImagem(event, 'estacionar')">
+
+          <div class="pt-1">
+            <label for="galleryInputEst" class="text-xs text-slate-400 underline cursor-pointer hover:text-slate-200">
+              Ou selecionar foto da galeria
+            </label>
+            <input type="file" id="galleryInputEst" accept="image/*" class="hidden" onchange="processarImagem(event, 'estacionar')">
           </div>
         </div>
 
-        <button type="button" id="btnAbrirCameraConf" onclick="abrirCameraNativa('conferencia')" class="w-full bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] transition text-white font-bold py-5 px-4 rounded-xl shadow-md flex flex-col items-center justify-center gap-1.5">
-          <span class="text-lg">📋 Conferir Vaga + Veículo</span>
-          <span class="text-xs font-normal text-indigo-200">Enquadre a placa e a vaga (ou informe o número acima)</span>
-        </button>
+        <!-- Preview e Loading Estacionar -->
+        <div id="previewContainerEst" class="hidden relative rounded-2xl overflow-hidden border border-slate-700 bg-black aspect-video flex items-center justify-center">
+          <img id="previewImgEst" class="max-h-64 object-contain" alt="Preview Estacionar">
+          <div id="loadingOverlayEst" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center">
+            <div class="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-3"></div>
+            <p id="loadingTextoEst" class="font-semibold text-white">Analisando vaga...</p>
+            <p id="loadingTimerEst" class="text-xs text-blue-300 mt-1 font-mono">Limite: 15s</p>
+          </div>
+        </div>
 
-        <input type="file" id="cameraInputConf" accept="image/*" capture="environment" style="position:absolute;opacity:0;width:1px;height:1px;" onchange="processarImagem(event, 'conferencia')">
+        <!-- Card de Confirmação / Preenchimento Manual -->
+        <div id="cardRegistroEstacionar" class="hidden bg-slate-800 border-2 rounded-2xl p-4 space-y-3 shadow-xl transition-all">
+          <div class="flex items-center justify-between">
+            <span id="badgeRegistroEst" class="text-xs font-extrabold uppercase px-2.5 py-0.5 rounded">Vaga Registrada</span>
+            <button type="button" onclick="cancelarRegistroPendente()" class="text-xs text-slate-400 hover:text-white">Fechar</button>
+          </div>
 
-        <div class="pt-1">
-          <label for="galleryInputConf" class="text-xs text-slate-400 underline cursor-pointer hover:text-slate-200">
-            Ou selecionar foto da galeria
-          </label>
-          <input type="file" id="galleryInputConf" accept="image/*" class="hidden" onchange="processarImagem(event, 'conferencia')">
+          <p id="avisoRegistroEst" class="hidden text-xs text-amber-200 bg-amber-950/60 border border-amber-500/40 rounded-lg p-2.5 leading-relaxed"></p>
+
+          <div class="grid grid-cols-2 gap-2.5 text-sm">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Placa</label>
+              <input type="text" id="editPlaca" placeholder="Ex: ABC1D23" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-2 font-mono font-bold text-white uppercase focus:outline-none focus:border-blue-500">
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Vaga / Setor / Cor *</label>
+              <input type="text" id="editLocal" placeholder="Digite a vaga..." class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-2 font-bold text-white focus:outline-none focus:border-amber-400">
+            </div>
+            <div class="col-span-2">
+              <label class="block text-[11px] text-slate-400 mb-1">Veículo (Modelo / Cor)</label>
+              <input type="text" id="editVeiculo" placeholder="Ex: Onix Prata" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-2 text-slate-200 focus:outline-none focus:border-blue-500">
+            </div>
+          </div>
+
+          <button type="button" id="btnConfirmarEst" onclick="confirmarRegistroEstacionar()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-sm shadow">
+            ✓ Confirmar e Salvar
+          </button>
+        </div>
+
+        <!-- Busca e Lista de Veículos Estacionados -->
+        <div class="space-y-3">
+          <div class="flex justify-between items-center">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">
+              Carros Estacionados (<span id="contadorPatio">0</span>)
+            </h2>
+          </div>
+
+          <input type="text" id="buscaPatio" oninput="renderizarPatio()" placeholder="🔍 Buscar placa, modelo, vaga ou valet..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-blue-500">
+
+          <div id="listaPatio" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Histórico de Veículos Entregues (com rastreio de quem retirou) -->
+        <div id="secaoEntregues" class="hidden space-y-2.5 pt-2 border-t border-slate-800">
+          <div class="flex justify-between items-center">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">
+              Histórico de Entregas (<span id="contadorEntregues">0</span>)
+            </h2>
+            <button type="button" onclick="limparEntregues()" class="text-xs text-slate-500 hover:text-slate-300">Limpar</button>
+          </div>
+          <div id="listaEntregues" class="space-y-2"></div>
         </div>
       </div>
 
-      <!-- Preview e Loading Conferência -->
-      <div id="previewContainerConf" class="hidden relative rounded-2xl overflow-hidden border border-slate-700 bg-black aspect-video flex items-center justify-center">
-        <img id="previewImgConf" class="max-h-64 object-contain" alt="Preview Conferência">
-        <div id="loadingOverlayConf" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center">
-          <div class="w-10 h-10 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mb-3"></div>
-          <p id="loadingTextoConf" class="font-semibold text-white">Auditando vaga...</p>
+      <!-- ========================================== -->
+      <!-- ABA 2: CONFERÊNCIA (CONDOMÍNIO)            -->
+      <!-- ========================================== -->
+      <div id="abaConferencia" class="hidden space-y-5">
+        
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl p-4 text-center space-y-3 shadow-lg">
+          
+          <div class="text-left pb-1">
+            <label for="inputVagaManual" class="block text-xs font-semibold text-slate-300 mb-1">
+              Número da Vaga <span class="text-slate-400 font-normal">(opcional — preencha se não estiver visível na foto)</span>
+            </label>
+            <input type="text" id="inputVagaManual" placeholder="Ex: 101, 42, 15B..." class="w-full bg-slate-900 border border-slate-600 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+          </div>
+
+          <div id="cameraLiveBoxConf" class="hidden space-y-3">
+            <video id="videoStreamConf" autoplay playsinline class="w-full rounded-xl bg-black aspect-video object-cover border border-slate-600"></video>
+            <div class="flex gap-2">
+              <button type="button" onclick="capturarFrameVideo('conferencia')" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 rounded-xl shadow">
+                📸 Conferir Agora
+              </button>
+              <button type="button" onclick="fecharTodasCameras()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold px-4 rounded-xl">
+                Cancelar
+              </button>
+            </div>
+          </div>
+
+          <button type="button" id="btnAbrirCameraConf" onclick="abrirCameraNativa('conferencia')" class="w-full bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] transition text-white font-bold py-5 px-4 rounded-xl shadow-md flex flex-col items-center justify-center gap-1.5">
+            <span class="text-lg">📋 Conferir Vaga + Veículo</span>
+            <span class="text-xs font-normal text-indigo-200">Enquadre a placa e a vaga (ou informe o número acima)</span>
+          </button>
+
+          <input type="file" id="cameraInputConf" accept="image/*" capture="environment" style="position:absolute;opacity:0;width:1px;height:1px;" onchange="processarImagem(event, 'conferencia')">
+
+          <div class="pt-1">
+            <label for="galleryInputConf" class="text-xs text-slate-400 underline cursor-pointer hover:text-slate-200">
+              Ou selecionar foto da galeria
+            </label>
+            <input type="file" id="galleryInputConf" accept="image/*" class="hidden" onchange="processarImagem(event, 'conferencia')">
+          </div>
+        </div>
+
+        <!-- Preview e Loading Conferência -->
+        <div id="previewContainerConf" class="hidden relative rounded-2xl overflow-hidden border border-slate-700 bg-black aspect-video flex items-center justify-center">
+          <img id="previewImgConf" class="max-h-64 object-contain" alt="Preview Conferência">
+          <div id="loadingOverlayConf" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center">
+            <div class="w-10 h-10 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mb-3"></div>
+            <p id="loadingTextoConf" class="font-semibold text-white">Auditando vaga...</p>
+          </div>
+        </div>
+
+        <!-- Resultado da Auditoria -->
+        <div id="resultadoCard" class="hidden rounded-2xl p-5 border-2 shadow-xl space-y-4 transition-all">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <span id="badgeStatus" class="inline-block text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-md mb-1.5">
+                STATUS
+              </span>
+              <h2 id="tituloResultado" class="text-xl font-bold text-white leading-snug">Título</h2>
+            </div>
+            <div id="iconeResultado" class="text-3xl shrink-0"></div>
+          </div>
+
+          <p id="mensagemResultado" class="text-sm leading-relaxed opacity-95"></p>
+
+          <div class="bg-black/25 rounded-xl p-3.5 space-y-2 text-xs border border-white/10">
+            <div class="font-semibold text-slate-300 uppercase tracking-wider text-[11px] mb-1">Dados da Conferência</div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Placa Detectada:</span>
+              <span id="resPlaca" class="font-mono font-bold text-white text-sm">-</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Vaga Considerada:</span>
+              <span id="resVaga" class="font-bold text-white">-</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Veículo:</span>
+              <span id="resVeiculo" class="text-slate-200 text-right">-</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Posicionamento:</span>
+              <span id="resPosicao" class="text-slate-200">-</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Histórico de Conferências -->
+        <div id="historicoSection" class="hidden space-y-2">
+          <div class="flex justify-between items-center">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Últimas Conferências</h3>
+            <button type="button" onclick="limparHistorico()" class="text-xs text-slate-500 hover:text-slate-300">Limpar</button>
+          </div>
+          <div id="listaHistorico" class="space-y-2"></div>
         </div>
       </div>
 
-      <!-- Resultado da Auditoria -->
-      <div id="resultadoCard" class="hidden rounded-2xl p-5 border-2 shadow-xl space-y-4 transition-all">
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <span id="badgeStatus" class="inline-block text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-md mb-1.5">
-              STATUS
-            </span>
-            <h2 id="tituloResultado" class="text-xl font-bold text-white leading-snug">Título</h2>
-          </div>
-          <div id="iconeResultado" class="text-3xl shrink-0"></div>
-        </div>
+    </main>
 
-        <p id="mensagemResultado" class="text-sm leading-relaxed opacity-95"></p>
+    <!-- ========================================== -->
+    <!-- BARRA DE NAVEGAÇÃO INFERIOR (2 ABAS)       -->
+    <!-- ========================================== -->
+    <nav class="fixed bottom-0 inset-x-0 bg-slate-800 border-t border-slate-700 z-30 flex shadow-2xl">
+      <button type="button" id="tabBtnEstacionar" onclick="mudarAba('estacionar')" class="flex-1 py-3 flex flex-col items-center justify-center gap-1 text-blue-400 border-t-2 border-blue-500 bg-slate-800 transition">
+        <span class="text-xl leading-none">🚗</span>
+        <span class="text-xs font-bold">Estacionar</span>
+      </button>
+      <button type="button" id="tabBtnConferencia" onclick="mudarAba('conferencia')" class="flex-1 py-3 flex flex-col items-center justify-center gap-1 text-slate-400 border-t-2 border-transparent hover:text-slate-200 transition">
+        <span class="text-xl leading-none">📋</span>
+        <span class="text-xs font-bold">Conferência</span>
+      </button>
+    </nav>
 
-        <div class="bg-black/25 rounded-xl p-3.5 space-y-2 text-xs border border-white/10">
-          <div class="font-semibold text-slate-300 uppercase tracking-wider text-[11px] mb-1">Dados da Conferência</div>
-          <div class="flex justify-between">
-            <span class="text-slate-400">Placa Detectada:</span>
-            <span id="resPlaca" class="font-mono font-bold text-white text-sm">-</span>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-slate-400">Vaga Considerada:</span>
-            <span id="resVaga" class="font-bold text-white">-</span>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-slate-400">Veículo:</span>
-            <span id="resVeiculo" class="text-slate-200 text-right">-</span>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-slate-400">Posicionamento:</span>
-            <span id="resPosicao" class="text-slate-200">-</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Histórico de Conferências -->
-      <div id="historicoSection" class="hidden space-y-2">
-        <div class="flex justify-between items-center">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Últimas Conferências</h3>
-          <button type="button" onclick="limparHistorico()" class="text-xs text-slate-500 hover:text-slate-300">Limpar</button>
-        </div>
-        <div id="listaHistorico" class="space-y-2"></div>
-      </div>
-    </div>
-
-  </main>
-
-  <!-- ========================================== -->
-  <!-- BARRA DE NAVEGAÇÃO INFERIOR (2 ABAS)       -->
-  <!-- ========================================== -->
-  <nav class="fixed bottom-0 inset-x-0 bg-slate-800 border-t border-slate-700 z-30 flex shadow-2xl">
-    <button type="button" id="tabBtnEstacionar" onclick="mudarAba('estacionar')" class="flex-1 py-3 flex flex-col items-center justify-center gap-1 text-blue-400 border-t-2 border-blue-500 bg-slate-800 transition">
-      <span class="text-xl leading-none">🚗</span>
-      <span class="text-xs font-bold">Estacionar</span>
-    </button>
-    <button type="button" id="tabBtnConferencia" onclick="mudarAba('conferencia')" class="flex-1 py-3 flex flex-col items-center justify-center gap-1 text-slate-400 border-t-2 border-transparent hover:text-slate-200 transition">
-      <span class="text-xl leading-none">📋</span>
-      <span class="text-xs font-bold">Conferência</span>
-    </button>
-  </nav>
+  </div>
 
   <!-- ========================================== -->
   <!-- MODAL DE CONFIRMAÇÃO DE ENTREGA POR FOTO   -->
@@ -239,13 +304,14 @@
         <button type="button" onclick="fecharModalEntrega()" class="text-slate-400 hover:text-white text-2xl leading-none px-1">&times;</button>
       </div>
 
-      <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 flex items-center justify-between">
-        <div>
+      <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 flex items-center justify-between gap-2">
+        <div class="min-w-0">
           <div class="text-xs text-slate-400">Veículo a entregar:</div>
-          <div id="entregaVeiculoNome" class="text-sm font-bold text-white">-</div>
-          <div id="entregaVeiculoLocal" class="text-xs text-amber-300">-</div>
+          <div id="entregaVeiculoNome" class="text-sm font-bold text-white truncate">-</div>
+          <div id="entregaVeiculoLocal" class="text-xs text-amber-300 truncate">-</div>
+          <div id="entregaOperadorRetirada" class="text-[11px] text-emerald-400 mt-1">Retirada por: -</div>
         </div>
-        <div id="entregaPlacaEsperada" class="font-mono font-extrabold text-base bg-slate-950 text-white px-3 py-1.5 rounded-lg border border-slate-600">
+        <div id="entregaPlacaEsperada" class="font-mono font-extrabold text-base bg-slate-950 text-white px-3 py-1.5 rounded-lg border border-slate-600 shrink-0">
           ---
         </div>
       </div>
@@ -332,16 +398,93 @@
       { "vaga": "42",  "setor": "Setor B",    "apto": "82-B", "morador": "Fernanda Lima", "placas": ["KLM5N67"] }
     ];
 
+    let operadorAtual = null; // { nome, cpf }
     let carrosEstacionados = [];
-    let ultimoIdEditando = null;
+    let carrosEntregues = [];
+    let registroPendenteId = null;
     let veiculoEmEntrega = null;
     let historicoConferencia = [];
     let mediaStreamAtivo = null;
+    let timerInterval = null;
 
+    // ==========================================
+    // 1. AUTENTICAÇÃO E VALIDAÇÃO DE CPF
+    // ==========================================
+    function mascaraCpf(input) {
+      let v = input.value.replace(/\D/g, '').slice(0, 11);
+      v = v.replace(/(\d{3})(\d)/, '$1.$2');
+      v = v.replace(/(\d{3})(\d)/, '$1.$2');
+      v = v.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+      input.value = v;
+    }
+
+    function validarCpf(cpfStr) {
+      const cpf = cpfStr.replace(/\D/g, '');
+      if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
+
+      let soma = 0;
+      for (let i = 0; i < 9; i++) soma += parseInt(cpf.charAt(i)) * (10 - i);
+      let resto = (soma * 10) % 11;
+      if (resto === 10 || resto === 11) resto = 0;
+      if (resto !== parseInt(cpf.charAt(9))) return false;
+
+      soma = 0;
+      for (let i = 0; i < 10; i++) soma += parseInt(cpf.charAt(i)) * (11 - i);
+      resto = (soma * 10) % 11;
+      if (resto === 10 || resto === 11) resto = 0;
+      return resto === parseInt(cpf.charAt(10));
+    }
+
+    function realizarLogin(event) {
+      event.preventDefault();
+      const nome = document.getElementById('loginNome').value.trim();
+      const cpf = document.getElementById('loginCpf').value.trim();
+      const erroEl = document.getElementById('loginErro');
+
+      if (nome.length < 3) {
+        erroEl.textContent = 'Informe o nome completo do operador.';
+        erroEl.classList.remove('hidden');
+        return;
+      }
+
+      if (!validarCpf(cpf)) {
+        erroEl.textContent = 'CPF inválido. Verifique os números digitados.';
+        erroEl.classList.remove('hidden');
+        return;
+      }
+
+      erroEl.classList.add('hidden');
+      operadorAtual = { nome, cpf };
+      localStorage.setItem('valet_operador_sessao', JSON.stringify(operadorAtual));
+      aplicarSessaoLogada();
+    }
+
+    function realizarLogout() {
+      fecharTodasCameras();
+      operadorAtual = null;
+      localStorage.removeItem('valet_operador_sessao');
+      document.getElementById('appPrincipal').classList.add('hidden');
+      document.getElementById('telaLogin').classList.remove('hidden');
+      document.getElementById('loginNome').value = '';
+      document.getElementById('loginCpf').value = '';
+    }
+
+    function aplicarSessaoLogada() {
+      if (!operadorAtual) return;
+      document.getElementById('operadorLogadoNome').textContent = operadorAtual.nome;
+      document.getElementById('telaLogin').classList.add('hidden');
+      document.getElementById('appPrincipal').classList.remove('hidden');
+    }
+
+    // ==========================================
+    // 2. INICIALIZAÇÃO E NAVEGAÇÃO
+    // ==========================================
     window.addEventListener('DOMContentLoaded', () => {
       const apiKey = localStorage.getItem('gemini_api_key') || '';
       const cadastroSalvo = localStorage.getItem('condominio_cadastro');
       const patioSalvo = localStorage.getItem('valet_patio');
+      const entreguesSalvo = localStorage.getItem('valet_entregues');
+      const sessaoSalva = localStorage.getItem('valet_operador_sessao');
 
       document.getElementById('inputApiKey').value = apiKey;
       document.getElementById('inputCadastro').value = cadastroSalvo || JSON.stringify(CADASTRO_EXEMPLO, null, 2);
@@ -349,9 +492,19 @@
       if (patioSalvo) {
         try { carrosEstacionados = JSON.parse(patioSalvo); } catch (e) {}
       }
+      if (entreguesSalvo) {
+        try { carrosEntregues = JSON.parse(entreguesSalvo); } catch (e) {}
+      }
+      if (sessaoSalva) {
+        try {
+          operadorAtual = JSON.parse(sessaoSalva);
+          if (operadorAtual && operadorAtual.nome) aplicarSessaoLogada();
+        } catch (e) {}
+      }
 
       verificarApiKey();
       renderizarPatio();
+      renderizarEntregues();
     });
 
     function mudarAba(novaAba) {
@@ -364,8 +517,6 @@
 
       if (novaAba === 'estacionar') {
         document.getElementById('headerTitle').textContent = 'Estacionar Veículo';
-        document.getElementById('headerSubtitle').textContent = 'Registro rápido de vaga • Valet';
-
         abaEst.classList.remove('hidden');
         abaConf.classList.add('hidden');
 
@@ -373,8 +524,6 @@
         tabConf.className = 'flex-1 py-3 flex flex-col items-center justify-center gap-1 text-slate-400 border-t-2 border-transparent hover:text-slate-200 transition';
       } else {
         document.getElementById('headerTitle').textContent = 'Conferência de Vagas';
-        document.getElementById('headerSubtitle').textContent = 'Auditoria de condomínio • Cadastro fixo';
-
         abaEst.classList.add('hidden');
         abaConf.classList.remove('hidden');
 
@@ -415,6 +564,9 @@
       toggleModal('modalConfig');
     }
 
+    // ==========================================
+    // 3. CÂMERA AO VIVO NATIVA + FALLBACK
+    // ==========================================
     function getSufixoModo(modo) {
       if (modo === 'estacionar') return 'Est';
       if (modo === 'conferencia') return 'Conf';
@@ -479,6 +631,27 @@
       }, 'image/jpeg', 0.85);
     }
 
+    // ==========================================
+    // 4. PROCESSAMENTO DE IMAGEM E GEMINI API
+    // ==========================================
+    function iniciarContadorEstacionar(segundosMax) {
+      let restante = segundosMax;
+      const timerEl = document.getElementById('loadingTimerEst');
+      timerEl.textContent = `Tempo restante: ${restante}s`;
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        restante--;
+        if (restante >= 0) {
+          timerEl.textContent = `Tempo restante: ${restante}s`;
+        }
+      }, 1000);
+    }
+
+    function pararContadorEstacionar() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+
     async function processarImagem(event, modo) {
       const file = event.target.files[0];
       if (!file) return;
@@ -497,8 +670,13 @@
       } else {
         document.getElementById(`previewContainer${sfx}`).classList.remove('hidden');
         document.getElementById(`loadingOverlay${sfx}`).classList.remove('hidden');
-        if (modo === 'estacionar') document.getElementById('cardRegistroEstacionar').classList.add('hidden');
-        if (modo === 'conferencia') document.getElementById('resultadoCard').classList.add('hidden');
+        if (modo === 'estacionar') {
+          document.getElementById('cardRegistroEstacionar').classList.add('hidden');
+          iniciarContadorEstacionar(15);
+        }
+        if (modo === 'conferencia') {
+          document.getElementById('resultadoCard').classList.add('hidden');
+        }
       }
 
       try {
@@ -507,10 +685,11 @@
           document.getElementById(`previewImg${sfx}`).src = `data:image/jpeg;base64,${base64Data}`;
         }
 
-        const leituraIA = await analisarComGemini(base64Data, apiKey, `loadingTexto${sfx}`);
+        const timeoutMs = modo === 'estacionar' ? 15000 : 30000;
+        const leituraIA = await analisarComGemini(base64Data, apiKey, `loadingTexto${sfx}`, timeoutMs);
 
         if (modo === 'estacionar') {
-          registrarCarroEstacionado(leituraIA);
+          prepararRegistroEstacionado(leituraIA, false);
         } else if (modo === 'conferencia') {
           executarConferencia(leituraIA);
         } else if (modo === 'entrega') {
@@ -519,8 +698,13 @@
 
       } catch (err) {
         console.error(err);
-        alert('Erro ao processar imagem: ' + err.message);
+        if (modo === 'estacionar') {
+          prepararRegistroEstacionado(null, err.name === 'AbortError');
+        } else {
+          alert('Erro ao processar imagem: ' + err.message);
+        }
       } finally {
+        pararContadorEstacionar();
         document.getElementById(`loadingOverlay${sfx}`).classList.add('hidden');
         event.target.value = '';
       }
@@ -555,8 +739,8 @@
       });
     }
 
-    async function obterModelosDisponiveis(apiKey) {
-      const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
+    async function obterModelosDisponiveis(apiKey, signal) {
+      const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`, { signal });
       if (!resp.ok) {
         const err = await resp.json().catch(() => ({}));
         throw new Error(err.error?.message || "Não foi possível validar sua API Key.");
@@ -572,16 +756,20 @@
       return [...flash, ...outros];
     }
 
-    async function analisarComGemini(base64Image, apiKey, loadingLabelId) {
-      const lbl = document.getElementById(loadingLabelId);
-      if (lbl) lbl.textContent = "Verificando modelos...";
+    async function analisarComGemini(base64Image, apiKey, loadingLabelId, timeoutMs = 30000) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
-      const modelosDisponiveis = await obterModelosDisponiveis(apiKey);
-      if (modelosDisponiveis.length === 0) {
-        throw new Error("Nenhum modelo compatível encontrado para esta chave API.");
-      }
+      try {
+        const lbl = document.getElementById(loadingLabelId);
+        if (lbl) lbl.textContent = "Verificando modelos...";
 
-      const systemInstruction = `Você é um sistema de visão computacional especializado em estacionamentos e garagens no Brasil.
+        const modelosDisponiveis = await obterModelosDisponiveis(apiKey, controller.signal);
+        if (modelosDisponiveis.length === 0) {
+          throw new Error("Nenhum modelo compatível encontrado para esta chave API.");
+        }
+
+        const systemInstruction = `Você é um sistema de visão computacional especializado em estacionamentos e garagens no Brasil.
 Analise a foto do veículo e extraia os dados no schema JSON solicitado.
 
 Regras:
@@ -591,105 +779,185 @@ Regras:
 4. Setor ou Cor do Ambiente: Identifique setor, bloco, subsolo ou cor predominante pintada nas colunas/paredes da vaga (ex: "Setor B", "Subsolo 1", "Parede Amarela"). Se não houver, retorne null.
 5. Posicionamento: Indique se o carro está dentro das faixas ou invadindo a vaga ao lado.`;
 
-      const payload = {
-        systemInstruction: { parts: [{ text: systemInstruction }] },
-        contents: [{
-          parts: [
-            { text: "Extraia a placa, veículo, número da vaga e setor/cor desta imagem." },
-            { inlineData: { mimeType: "image/jpeg", data: base64Image } }
-          ]
-        }],
-        generationConfig: {
-          temperature: 0.1,
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: "OBJECT",
-            properties: {
-              placa: { type: "STRING", nullable: true },
-              veiculo_descricao: { type: "STRING" },
-              numero_vaga: { type: "STRING", nullable: true },
-              setor_ou_cor: { type: "STRING", nullable: true },
-              posicionamento: {
-                type: "STRING",
-                enum: ["Dentro da vaga", "Invadindo vaga vizinha", "Indeterminado"]
-              }
-            },
-            required: ["placa", "veiculo_descricao", "numero_vaga", "setor_ou_cor", "posicionamento"]
-          }
-        }
-      };
-
-      let ultimoErro = null;
-
-      for (const modelo of modelosDisponiveis) {
-        try {
-          if (lbl) lbl.textContent = `Analisando (${modelo})...`;
-
-          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${apiKey}`;
-          const response = await fetch(endpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-
-          if (!response.ok) {
-            const errData = await response.json().catch(() => ({}));
-            const msg = errData.error?.message || `HTTP ${response.status}`;
-            if (response.status === 503 || response.status === 429 || response.status === 404 || response.status === 400 || msg.toLowerCase().includes('high demand')) {
-              ultimoErro = new Error(msg);
-              continue;
+        const payload = {
+          systemInstruction: { parts: [{ text: systemInstruction }] },
+          contents: [{
+            parts: [
+              { text: "Extraia a placa, veículo, número da vaga e setor/cor desta imagem." },
+              { inlineData: { mimeType: "image/jpeg", data: base64Image } }
+            ]
+          }],
+          generationConfig: {
+            temperature: 0.1,
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "OBJECT",
+              properties: {
+                placa: { type: "STRING", nullable: true },
+                veiculo_descricao: { type: "STRING" },
+                numero_vaga: { type: "STRING", nullable: true },
+                setor_ou_cor: { type: "STRING", nullable: true },
+                posicionamento: {
+                  type: "STRING",
+                  enum: ["Dentro da vaga", "Invadindo vaga vizinha", "Indeterminado"]
+                }
+              },
+              required: ["placa", "veiculo_descricao", "numero_vaga", "setor_ou_cor", "posicionamento"]
             }
-            throw new Error(msg);
           }
+        };
 
-          const data = await response.json();
-          const textResponse = data.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (!textResponse) throw new Error("Resposta vazia da IA.");
-          return JSON.parse(textResponse);
+        let ultimoErro = null;
 
-        } catch (err) {
-          ultimoErro = err;
+        for (const modelo of modelosDisponiveis) {
+          try {
+            if (lbl) lbl.textContent = `Analisando (${modelo})...`;
+
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${apiKey}`;
+            const response = await fetch(endpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+              signal: controller.signal
+            });
+
+            if (!response.ok) {
+              const errData = await response.json().catch(() => ({}));
+              const msg = errData.error?.message || `HTTP ${response.status}`;
+              if (response.status === 503 || response.status === 429 || response.status === 404 || response.status === 400 || msg.toLowerCase().includes('high demand')) {
+                ultimoErro = new Error(msg);
+                continue;
+              }
+              throw new Error(msg);
+            }
+
+            const data = await response.json();
+            const textResponse = data.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!textResponse) throw new Error("Resposta vazia da IA.");
+            return JSON.parse(textResponse);
+
+          } catch (err) {
+            if (err.name === 'AbortError') throw err;
+            ultimoErro = err;
+          }
         }
+
+        throw ultimoErro || new Error("Todos os modelos disponíveis falharam. Tente novamente.");
+      } finally {
+        clearTimeout(timeoutId);
       }
-
-      throw ultimoErro || new Error("Todos os modelos disponíveis falharam. Tente novamente.");
     }
 
-    function registrarCarroEstacionado(leitura) {
-      const localDetectado = [
-        leitura.numero_vaga ? `Vaga ${leitura.numero_vaga}` : null,
-        leitura.setor_ou_cor
-      ].filter(Boolean).join(' • ') || 'Não identificado';
+    // ==========================================
+    // 5. LÓGICA ABA 1: ESTACIONAR E ENTREGAR
+    // ==========================================
+    function prepararRegistroEstacionado(leitura, estourouTempo) {
+      const card = document.getElementById('cardRegistroEstacionar');
+      const badge = document.getElementById('badgeRegistroEst');
+      const aviso = document.getElementById('avisoRegistroEst');
+      const btnConfirmar = document.getElementById('btnConfirmarEst');
 
-      const novoRegistro = {
-        id: Date.now(),
-        placa: leitura.placa || 'SEM-PLACA',
-        veiculo: leitura.veiculo_descricao || 'Veículo não identificado',
-        local: localDetectado,
-        hora: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
-      };
+      const inputPlaca = document.getElementById('editPlaca');
+      const inputLocal = document.getElementById('editLocal');
+      const inputVeiculo = document.getElementById('editVeiculo');
 
-      carrosEstacionados.unshift(novoRegistro);
-      salvarPatioStorage();
-      renderizarPatio();
+      const placaDetectada = leitura?.placa || '';
+      const veiculoDetectado = leitura?.veiculo_descricao || '';
+      const localDetectado = leitura
+        ? [leitura.numero_vaga ? `Vaga ${leitura.numero_vaga}` : null, leitura.setor_ou_cor].filter(Boolean).join(' • ')
+        : '';
 
-      ultimoIdEditando = novoRegistro.id;
-      document.getElementById('editPlaca').value = novoRegistro.placa;
-      document.getElementById('editLocal').value = novoRegistro.local;
-      document.getElementById('editVeiculo').value = novoRegistro.veiculo;
-      document.getElementById('cardRegistroEstacionar').classList.remove('hidden');
-    }
+      const faltouVaga = !localDetectado;
+      const nomeValet = operadorAtual ? operadorAtual.nome : 'Operador';
 
-    function salvarAtualizacaoRegistro() {
-      if (!ultimoIdEditando) return;
-      const idx = carrosEstacionados.findIndex(c => c.id === ultimoIdEditando);
-      if (idx !== -1) {
-        carrosEstacionados[idx].placa = document.getElementById('editPlaca').value.trim().toUpperCase() || 'SEM-PLACA';
-        carrosEstacionados[idx].local = document.getElementById('editLocal').value.trim() || 'Não informado';
-        carrosEstacionados[idx].veiculo = document.getElementById('editVeiculo').value.trim() || 'Veículo';
+      if (estourouTempo || faltouVaga) {
+        registroPendenteId = null;
+
+        card.className = 'bg-slate-800 border-2 border-amber-500 rounded-2xl p-4 space-y-3 shadow-xl transition-all';
+        badge.className = 'bg-amber-500 text-slate-950 text-xs font-extrabold uppercase px-2.5 py-0.5 rounded';
+        badge.textContent = 'Preencher Vaga';
+
+        aviso.textContent = estourouTempo
+          ? '⏱️ Tempo limite de 15s atingido. Preencha os dados manualmente e toque em Confirmar.'
+          : '📍 Não foi possível ler o número/setor da vaga na foto. Informe a vaga abaixo e confirme.';
+        aviso.classList.remove('hidden');
+
+        inputPlaca.value = placaDetectada;
+        inputLocal.value = '';
+        inputVeiculo.value = veiculoDetectado;
+        btnConfirmar.textContent = '✓ Confirmar e Salvar no Pátio';
+
+        card.classList.remove('hidden');
+        inputLocal.focus();
+      } else {
+        const novoRegistro = {
+          id: Date.now(),
+          placa: placaDetectada || 'SEM-PLACA',
+          veiculo: veiculoDetectado || 'Veículo não identificado',
+          local: localDetectado,
+          horaEntrada: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+          estacionadoPor: nomeValet
+        };
+
+        carrosEstacionados.unshift(novoRegistro);
         salvarPatioStorage();
         renderizarPatio();
+
+        registroPendenteId = novoRegistro.id;
+
+        card.className = 'bg-slate-800 border-2 border-emerald-500/80 rounded-2xl p-4 space-y-3 shadow-xl transition-all';
+        badge.className = 'bg-emerald-500 text-slate-950 text-xs font-extrabold uppercase px-2.5 py-0.5 rounded';
+        badge.textContent = 'Vaga Registrada';
+        aviso.classList.add('hidden');
+
+        inputPlaca.value = novoRegistro.placa;
+        inputLocal.value = novoRegistro.local;
+        inputVeiculo.value = novoRegistro.veiculo;
+        btnConfirmar.textContent = '✓ Confirmar Dados Salvos';
+
+        card.classList.remove('hidden');
       }
+    }
+
+    function confirmarRegistroEstacionar() {
+      const placaVal = document.getElementById('editPlaca').value.trim().toUpperCase() || 'SEM-PLACA';
+      const localVal = document.getElementById('editLocal').value.trim();
+      const veiculoVal = document.getElementById('editVeiculo').value.trim() || 'Veículo não informado';
+      const nomeValet = operadorAtual ? operadorAtual.nome : 'Operador';
+
+      if (!localVal) {
+        alert('Por favor, preencha o campo Vaga / Setor / Cor antes de confirmar.');
+        document.getElementById('editLocal').focus();
+        return;
+      }
+
+      if (registroPendenteId === null) {
+        const novoRegistro = {
+          id: Date.now(),
+          placa: placaVal,
+          veiculo: veiculoVal,
+          local: localVal,
+          horaEntrada: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+          estacionadoPor: nomeValet
+        };
+        carrosEstacionados.unshift(novoRegistro);
+      } else {
+        const idx = carrosEstacionados.findIndex(c => c.id === registroPendenteId);
+        if (idx !== -1) {
+          carrosEstacionados[idx].placa = placaVal;
+          carrosEstacionados[idx].local = localVal;
+          carrosEstacionados[idx].veiculo = veiculoVal;
+        }
+      }
+
+      salvarPatioStorage();
+      renderizarPatio();
+      registroPendenteId = null;
+      document.getElementById('cardRegistroEstacionar').classList.add('hidden');
+    }
+
+    function cancelarRegistroPendente() {
+      registroPendenteId = null;
       document.getElementById('cardRegistroEstacionar').classList.add('hidden');
     }
 
@@ -698,8 +966,11 @@ Regras:
       if (!carro) return;
 
       veiculoEmEntrega = carro;
+      const nomeValet = operadorAtual ? operadorAtual.nome : 'Operador';
+
       document.getElementById('entregaVeiculoNome').textContent = carro.veiculo;
       document.getElementById('entregaVeiculoLocal').textContent = `📍 ${carro.local}`;
+      document.getElementById('entregaOperadorRetirada').textContent = `Retirada por: ${nomeValet}`;
       document.getElementById('entregaPlacaEsperada').textContent = carro.placa;
 
       document.getElementById('feedbackEntrega').classList.add('hidden');
@@ -711,6 +982,22 @@ Regras:
       fecharTodasCameras();
       veiculoEmEntrega = null;
       document.getElementById('modalEntrega').classList.add('hidden');
+    }
+
+    function concluirBaixaVeiculo(carro) {
+      const nomeValetRetirada = operadorAtual ? operadorAtual.nome : 'Operador';
+      const registroEntregue = {
+        ...carro,
+        horaSaida: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+        entreguePor: nomeValetRetirada
+      };
+
+      carrosEntregues.unshift(registroEntregue);
+      carrosEstacionados = carrosEstacionados.filter(c => c.id !== carro.id);
+
+      salvarPatioStorage();
+      renderizarPatio();
+      renderizarEntregues();
     }
 
     function validarEntregaComFoto(leitura) {
@@ -729,12 +1016,10 @@ Regras:
       if (lida && lida === esperada) {
         boxFeedback.classList.add('bg-emerald-950', 'border-emerald-500', 'text-emerald-100');
         titulo.textContent = '✅ Placa Confirmada!';
-        msg.textContent = `Veículo ${leitura.placa} validado com sucesso. Baixa realizada.`;
+        msg.textContent = `Veículo ${leitura.placa} validado. Baixa registrada no nome de ${operadorAtual?.nome || 'Operador'}.`;
         btnForcar.classList.add('hidden');
 
-        carrosEstacionados = carrosEstacionados.filter(c => c.id !== veiculoEmEntrega.id);
-        salvarPatioStorage();
-        renderizarPatio();
+        concluirBaixaVeiculo(veiculoEmEntrega);
 
         setTimeout(() => {
           fecharModalEntrega();
@@ -751,14 +1036,19 @@ Regras:
 
     function forcarBaixaManual() {
       if (!veiculoEmEntrega) return;
-      carrosEstacionados = carrosEstacionados.filter(c => c.id !== veiculoEmEntrega.id);
-      salvarPatioStorage();
-      renderizarPatio();
+      concluirBaixaVeiculo(veiculoEmEntrega);
       fecharModalEntrega();
     }
 
     function salvarPatioStorage() {
       localStorage.setItem('valet_patio', JSON.stringify(carrosEstacionados));
+      localStorage.setItem('valet_entregues', JSON.stringify(carrosEntregues));
+    }
+
+    function limparEntregues() {
+      carrosEntregues = [];
+      salvarPatioStorage();
+      renderizarEntregues();
     }
 
     function renderizarPatio() {
@@ -769,7 +1059,8 @@ Regras:
       const filtrados = carrosEstacionados.filter(c =>
         c.placa.toLowerCase().includes(termo) ||
         c.veiculo.toLowerCase().includes(termo) ||
-        c.local.toLowerCase().includes(termo)
+        c.local.toLowerCase().includes(termo) ||
+        (c.estacionadoPor || '').toLowerCase().includes(termo)
       );
 
       if (filtrados.length === 0) {
@@ -784,10 +1075,11 @@ Regras:
           <div class="space-y-1 min-w-0">
             <div class="flex items-center gap-2">
               <span class="font-mono font-extrabold text-sm bg-slate-950 text-white px-2 py-0.5 rounded border border-slate-600">${item.placa}</span>
-              <span class="text-[11px] text-slate-400">${item.hora}</span>
+              <span class="text-[11px] text-slate-400">${item.horaEntrada || item.hora || ''}</span>
             </div>
             <div class="text-sm font-bold text-amber-300 truncate">📍 ${item.local}</div>
             <div class="text-xs text-slate-300 truncate">${item.veiculo}</div>
+            <div class="text-[11px] text-slate-400 truncate">Estacionado por: <span class="text-slate-200 font-medium">${item.estacionadoPor || 'Não informado'}</span></div>
           </div>
           <button type="button" onclick="abrirConfirmacaoEntrega(${item.id})" class="bg-slate-700 hover:bg-emerald-600 text-slate-200 hover:text-white text-xs font-bold px-3 py-2.5 rounded-lg shrink-0 transition">
             Entregue
@@ -796,6 +1088,35 @@ Regras:
       `).join('');
     }
 
+    function renderizarEntregues() {
+      const secao = document.getElementById('secaoEntregues');
+      const lista = document.getElementById('listaEntregues');
+      document.getElementById('contadorEntregues').textContent = carrosEntregues.length;
+
+      if (carrosEntregues.length === 0) {
+        secao.classList.add('hidden');
+        return;
+      }
+
+      secao.classList.remove('hidden');
+      lista.innerHTML = carrosEntregues.map(item => `
+        <div class="bg-slate-800/50 border border-slate-800 rounded-xl p-3 text-xs space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="font-mono font-bold text-slate-200">${item.placa} • ${item.veiculo}</span>
+            <span class="text-[11px] text-emerald-400 font-mono">Saída ${item.horaSaida}</span>
+          </div>
+          <div class="text-[11px] text-slate-400 flex flex-wrap gap-x-3">
+            <span>📍 ${item.local}</span>
+            <span>Entrada: <strong class="text-slate-300">${item.estacionadoPor || '-'}</strong></span>
+            <span>Retirado por: <strong class="text-emerald-300">${item.entreguePor || '-'}</strong></span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ==========================================
+    // 6. LÓGICA ABA 2: CONFERÊNCIA (CONDOMÍNIO)
+    // ==========================================
     function normalizarTexto(str) {
       return (str || '').toString().trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
     }
