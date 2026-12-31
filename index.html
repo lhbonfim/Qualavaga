@@ -312,7 +312,6 @@
           <div id="entregaVeiculoLocal" class="text-xs text-amber-300 truncate">-</div>
           <div id="entregaOperadorRetirada" class="text-[11px] text-emerald-400 mt-1">Retirada por: -</div>
         </div>
-        <!-- Oculto por padrão no modo digitação para evitar que o valet apenas copie a placa -->
         <div id="entregaPlacaEsperada" class="hidden font-mono font-extrabold text-base bg-slate-950 text-white px-3 py-1.5 rounded-lg border border-slate-600 shrink-0">
           ---
         </div>
@@ -631,7 +630,7 @@
       if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
         try {
           mediaStreamAtivo = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } },
+            video: { facingMode: { ideal: "environment" }, width: { ideal: 800 } },
             audio: false
           });
           const video = document.getElementById(`videoStream${sfx}`);
@@ -663,21 +662,33 @@
     function capturarFrameVideo(modo) {
       const sfx = getSufixoModo(modo);
       const video = document.getElementById(`videoStream${sfx}`);
+
+      // Já captura redimensionado em 640px para não gastar tempo duplo de canvas
+      const maxDim = 640;
+      let width = video.videoWidth;
+      let height = video.videoHeight;
+      if (width > height && width > maxDim) {
+        height = Math.round((height * maxDim) / width);
+        width = maxDim;
+      } else if (height > maxDim) {
+        width = Math.round((width * maxDim) / height);
+        height = maxDim;
+      }
+
       const canvas = document.createElement('canvas');
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      canvas.getContext('2d').drawImage(video, 0, 0);
+      canvas.width = width;
+      canvas.height = height;
+      canvas.getContext('2d').drawImage(video, 0, 0, width, height);
 
       fecharTodasCameras();
 
-      canvas.toBlob((blob) => {
-        const file = new File([blob], `captura_${modo}.jpg`, { type: "image/jpeg" });
-        processarImagem({ target: { files: [file], value: '' } }, modo);
-      }, 'image/jpeg', 0.85);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.65);
+      const base64Data = dataUrl.split(',')[1];
+      executarFluxoComBase64(base64Data, dataUrl, modo);
     }
 
     // ==========================================
-    // 4. PROCESSAMENTO DIRETO E RÁPIDO
+    // 4. PROCESSAMENTO ULTRA-RÁPIDO (640PX + FLASH-LITE)
     // ==========================================
     function iniciarContadorEstacionar(segundosMax) {
       let restante = segundosMax;
@@ -701,6 +712,20 @@
       const file = event.target.files[0];
       if (!file) return;
 
+      try {
+        // 640px com qualidade 0.65 gera ~45 KB: upload instantâneo mesmo em garagem
+        const dataUrl = await redimensionarImagemDataUrl(file, 640, 0.65);
+        const base64Data = dataUrl.split(',')[1];
+        await executarFluxoComBase64(base64Data, dataUrl, modo);
+      } catch (err) {
+        console.error(err);
+        alert('Erro ao preparar imagem: ' + err.message);
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    async function executarFluxoComBase64(base64Data, dataUrl, modo) {
       const apiKey = localStorage.getItem('gemini_api_key');
       if (!apiKey) {
         toggleModal('modalConfig');
@@ -713,6 +738,7 @@
         document.getElementById('loadingOverlayEnt').classList.remove('hidden');
         document.getElementById('feedbackEntrega').classList.add('hidden');
       } else {
+        document.getElementById(`previewImg${sfx}`).src = dataUrl;
         document.getElementById(`previewContainer${sfx}`).classList.remove('hidden');
         document.getElementById(`loadingOverlay${sfx}`).classList.remove('hidden');
         if (modo === 'estacionar') {
@@ -725,12 +751,7 @@
       }
 
       try {
-        const base64Data = await redimensionarImagemBase64(file, 1024, 0.8);
-        if (modo !== 'entrega') {
-          document.getElementById(`previewImg${sfx}`).src = `data:image/jpeg;base64,${base64Data}`;
-        }
-
-        const timeoutMs = modo === 'estacionar' ? 15000 : 30000;
+        const timeoutMs = modo === 'estacionar' ? 15000 : 25000;
         const leituraIA = await analisarComGemini(base64Data, apiKey, timeoutMs);
 
         if (modo === 'estacionar') {
@@ -740,22 +761,20 @@
         } else if (modo === 'entrega') {
           validarEntregaComFoto(leituraIA);
         }
-
       } catch (err) {
         console.error(err);
         if (modo === 'estacionar') {
           prepararRegistroEstacionado(null, err.name === 'AbortError');
         } else {
-          alert('Erro ao processar imagem: ' + err.message);
+          alert('Erro ao analisar imagem: ' + err.message);
         }
       } finally {
         pararContadorEstacionar();
         document.getElementById(`loadingOverlay${sfx}`).classList.add('hidden');
-        event.target.value = '';
       }
     }
 
-    function redimensionarImagemBase64(file, maxDimension, quality) {
+    function redimensionarImagemDataUrl(file, maxDimension, quality) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -774,7 +793,7 @@
             canvas.width = width;
             canvas.height = height;
             canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-            resolve(canvas.toDataURL('image/jpeg', quality).split(',')[1]);
+            resolve(canvas.toDataURL('image/jpeg', quality));
           };
           img.onerror = reject;
           img.src = e.target.result;
@@ -784,36 +803,35 @@
       });
     }
 
-    async function analisarComGemini(base64Image, apiKey, timeoutMs = 30000) {
+    async function analisarComGemini(base64Image, apiKey, timeoutMs = 25000) {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
-      const modelosDiretos = [
-        'gemini-flash-latest',
-        'gemini-flash-lite-latest'
+      // Modelos Flash-Lite respondem em ~1s sem gastar tempo em thinking interno
+      const modelosRapidos = [
+        'gemini-2.5-flash-lite',
+        'gemini-2.5-flash'
       ];
 
       try {
-        const systemInstruction = `Você é um sistema de visão computacional especializado em estacionamentos e garagens no Brasil.
-Analise a foto do veículo e extraia os dados no schema JSON solicitado.
-
-Regras:
-1. Placa: Extraia os 7 caracteres no padrão brasileiro (ABC1D23 ou ABC1234), em maiúsculas e sem hífen. Se ilegível, retorne null.
-2. Veículo: Marca, modelo aproximado e cor da lataria (ex: "Hyundai HB20 Prata").
-3. Número da Vaga: Leia o número ou código pintado no chão ou parede alinhada ao veículo em foco (ex: "101", "42", "15B"). Se não houver número visível, retorne null.
-4. Setor ou Cor do Ambiente: Identifique setor, bloco, subsolo ou cor predominante pintada nas colunas/paredes da vaga (ex: "Setor B", "Subsolo 1", "Parede Amarela"). Se não houver, retorne null.
-5. Posicionamento: Indique se o carro está dentro das faixas ou invadindo a vaga ao lado.`;
+        const systemInstruction = `Extraia dados de garagem/estacionamento no Brasil em JSON:
+- placa: 7 caracteres maiúsculos sem hífen (ABC1D23 ou ABC1234) ou null.
+- veiculo_descricao: modelo e cor (ex: "HB20 Prata").
+- numero_vaga: número/código da vaga no chão/parede ou null.
+- setor_ou_cor: setor, subsolo ou cor da parede/coluna (ex: "Setor B", "Faixa Amarela") ou null.
+- posicionamento: "Dentro da vaga", "Invadindo vaga vizinha" ou "Indeterminado".`;
 
         const payload = {
           systemInstruction: { parts: [{ text: systemInstruction }] },
           contents: [{
             parts: [
-              { text: "Extraia a placa, veículo, número da vaga e setor/cor desta imagem." },
+              { text: "Leia placa, veículo, vaga e setor/cor." },
               { inlineData: { mimeType: "image/jpeg", data: base64Image } }
             ]
           }],
           generationConfig: {
-            temperature: 0.1,
+            temperature: 0,
+            thinkingConfig: { thinkingBudget: 0 },
             responseMimeType: "application/json",
             responseSchema: {
               type: "OBJECT",
@@ -834,7 +852,7 @@ Regras:
 
         let ultimoErro = null;
 
-        for (const modelo of modelosDiretos) {
+        for (const modelo of modelosRapidos) {
           try {
             const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${apiKey}`;
             const response = await fetch(endpoint, {
@@ -1009,7 +1027,6 @@ Regras:
         boxDigitacao.classList.add('hidden');
         boxFoto.classList.remove('hidden');
       } else {
-        // Oculta a placa no modal para o valet precisar conferir no veículo físico
         badgePlaca.classList.add('hidden');
         boxFoto.classList.add('hidden');
         boxDigitacao.classList.remove('hidden');
