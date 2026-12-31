@@ -575,14 +575,38 @@
       });
     }
 
-    async function analisarComGemini(base64Image, apiKey, loadingLabelId) {
-      const modelosFallback = [
-        'gemini-3.8-flash',
-        'gemini-3.5-flash-lite',
-        'gemini-3-flash'
-      ];
+Abrir o ficheiro index.html para edição
+Aceda a [https://github.com/lhbonfim/Qualavaga](https://github.com/lhbonfim/Qualavaga), toque em index.html e selecione o ícone de lápis (Edit this file) no canto superior direito.
+Verification: O editor de código abre no navegador do telemóvel.
+Substituir a função analisarComGemini pela deteção automática de modelos
+Localize toda a função async function analisarComGemini(base64Image, apiKey, loadingLabelId) e substitua-a pelo código abaixo, que obtém os modelos válidos da sua conta e aplica o fallback:
+javascript
+97 linhas
+async function obterModelosDisponiveis(apiKey) {
+  const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
+  if (!resp.ok) throw new Error("Não foi possível listar os modelos da API Key.");
+  const data = await resp.json();
+  
+  // Filtra apenas modelos que suportam generateContent e prioriza variantes Flash
+  const validos = (data.models || [])
+    .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+    .map(m => m.name.replace('models/', ''));
 
-      const systemInstruction = `Você é um sistema de visão computacional especializado em estacionamentos e garagens no Brasil.
+  const flash = validos.filter(nome => nome.includes('flash') && !nome.includes('8b') && !nome.includes('thinking'));
+  const outros = validos.filter(nome => !flash.includes(nome));
+  return [...flash, ...outros];
+}
+
+async function analisarComGemini(base64Image, apiKey, loadingLabelId) {
+  const lbl = document.getElementById(loadingLabelId);
+  if (lbl) lbl.textContent = "A verificar modelos disponíveis...";
+
+  const modelosDisponiveis = await obterModelosDisponiveis(apiKey);
+  if (modelosDisponiveis.length === 0) {
+    throw new Error("Nenhum modelo compatível encontrado para esta chave API.");
+  }
+
+  const systemInstruction = `Você é um sistema de visão computacional especializado em estacionamentos e garagens no Brasil.
 Analise a foto do veículo e extraia os dados no schema JSON solicitado.
 
 Regras:
@@ -592,64 +616,73 @@ Regras:
 4. Setor ou Cor do Ambiente: Identifique setor, bloco, subsolo ou cor predominante pintada nas colunas/paredes da vaga (ex: "Setor B", "Subsolo 1", "Parede Amarela"). Se não houver, retorne null.
 5. Posicionamento: Indique se o carro está dentro das faixas ou invadindo a vaga ao lado.`;
 
-      const payload = {
-        systemInstruction: { parts: [{ text: systemInstruction }] },
-        contents: [{
-          parts: [
-            { text: "Extraia a placa, veículo, número da vaga e setor/cor desta imagem." },
-            { inlineData: { mimeType: "image/jpeg", data: base64Image } }
-          ]
-        }],
-        generationConfig: {
-          temperature: 0.1,
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: "OBJECT",
-            properties: {
-              placa: { type: "STRING", nullable: true },
-              veiculo_descricao: { type: "STRING" },
-              numero_vaga: { type: "STRING", nullable: true },
-              setor_ou_cor: { type: "STRING", nullable: true },
-              posicionamento: {
-                type: "STRING",
-                enum: ["Dentro da vaga", "Invadindo vaga vizinha", "Indeterminado"]
-              }
-            },
-            required: ["placa", "veiculo_descricao", "numero_vaga", "setor_ou_cor", "posicionamento"]
+  const payload = {
+    systemInstruction: { parts: [{ text: systemInstruction }] },
+    contents: [{
+      parts: [
+        { text: "Extraia a placa, veículo, número da vaga e setor/cor desta imagem." },
+        { inlineData: { mimeType: "image/jpeg", data: base64Image } }
+      ]
+    }],
+    generationConfig: {
+      temperature: 0.1,
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: "OBJECT",
+        properties: {
+          placa: { type: "STRING", nullable: true },
+          veiculo_descricao: { type: "STRING" },
+          numero_vaga: { type: "STRING", nullable: true },
+          setor_ou_cor: { type: "STRING", nullable: true },
+          posicionamento: {
+            type: "STRING",
+            enum: ["Dentro da vaga", "Invadindo vaga vizinha", "Indeterminado"]
           }
+        },
+        required: ["placa", "veiculo_descricao", "numero_vaga", "setor_ou_cor", "posicionamento"]
+      }
+    }
+  };
+
+  let ultimoErro = null;
+
+  for (const modelo of modelosDisponiveis) {
+    try {
+      if (lbl) lbl.textContent = `Analisando (${modelo})...`;
+
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${apiKey}`;
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        const msg = errData.error?.message || `HTTP ${response.status}`;
+        if (response.status === 503 || response.status === 429 || response.status === 404 || msg.toLowerCase().includes('high demand')) {
+          ultimoErro = new Error(msg);
+          continue;
         }
-      };
+        throw new Error(msg);
+      }
 
-      let ultimoErro = null;
+      const data = await response.json();
+      const textResponse = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!textResponse) throw new Error("Resposta vazia da IA.");
+      return JSON.parse(textResponse);
 
-      for (const modelo of modelosFallback) {
-        try {
-          const lbl = document.getElementById(loadingLabelId);
-          if (lbl) lbl.textContent = `Analisando (${modelo})...`;
+    } catch (err) {
+      ultimoErro = err;
+    }
+  }
 
-          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${apiKey}`;
-          const response = await fetch(endpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-
-          if (!response.ok) {
-            const errData = await response.json().catch(() => ({}));
-            const msg = errData.error?.message || `HTTP ${response.status}`;
-            if (response.status === 503 || response.status === 429 || msg.toLowerCase().includes('high demand')) {
-              ultimoErro = new Error(msg);
-              continue;
-            }
-            throw new Error(msg);
-          }
-
-          const data = await response.json();
-          const textResponse = data.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (!textResponse) throw new Error("Resposta vazia da IA.");
-          return JSON.parse(textResponse);
-
-        } catch (err) {
+  throw ultimoErro || new Error("Todos os modelos disponíveis falharam. Tente novamente.");
+}
+Verification: As funções obterModelosDisponiveis e analisarComGemini ficam guardadas sem erros de sintaxe no ficheiro.
+Guardar alterações e atualizar a página no telemóvel
+Toque em Commit changes..., aguarde cerca de 45 segundos para o GitHub Pages compilar a nova versão e faça uma atualização forçada na página [https://lhbonfim.github.io/Qualavaga/](https://lhbonfim.github.io/Qualavaga/).
+Verification: Ao tirar ou enviar uma foto, o texto de carregamento mostra o nome exato do modelo ativo (ex: Analisando (gemini-3.8-flash)...) e devolve o resultado da leitura sem erros 404.
           ultimoErro = err;
         }
       }
