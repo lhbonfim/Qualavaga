@@ -292,21 +292,22 @@
   </div>
 
   <!-- ========================================== -->
-  <!-- MODAL DE CONFIRMAÇÃO DE ENTREGA POR FOTO   -->
+  <!-- MODAL DE CONFIRMAÇÃO DE ENTREGA            -->
   <!-- ========================================== -->
   <div id="modalEntrega" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm overflow-y-auto p-4 flex items-center justify-center">
     <div class="max-w-md w-full bg-slate-800 border border-slate-700 rounded-2xl p-5 space-y-4 shadow-2xl">
       <div class="flex justify-between items-start border-b border-slate-700 pb-3">
         <div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Validação de Segurança</span>
-          <h2 class="text-lg font-bold text-white">Confirmar Entrega do Veículo</h2>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Baixa de Veículo</span>
+          <h2 class="text-lg font-bold text-white">Confirmar Entrega</h2>
         </div>
         <button type="button" onclick="fecharModalEntrega()" class="text-slate-400 hover:text-white text-2xl leading-none px-1">&times;</button>
       </div>
 
+      <!-- Resumo do veículo selecionado -->
       <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <div class="text-xs text-slate-400">Veículo a entregar:</div>
+          <div class="text-xs text-slate-400">Veículo selecionado:</div>
           <div id="entregaVeiculoNome" class="text-sm font-bold text-white truncate">-</div>
           <div id="entregaVeiculoLocal" class="text-xs text-amber-300 truncate">-</div>
           <div id="entregaOperadorRetirada" class="text-[11px] text-emerald-400 mt-1">Retirada por: -</div>
@@ -316,44 +317,62 @@
         </div>
       </div>
 
-      <div id="cameraLiveBoxEnt" class="hidden space-y-2.5">
-        <video id="videoStreamEnt" autoplay playsinline class="w-full rounded-xl bg-black aspect-video object-cover border border-slate-600"></video>
-        <div class="flex gap-2">
-          <button type="button" onclick="capturarFrameVideo('entrega')" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl shadow">
-            📸 Validar Placa Agora
-          </button>
-          <button type="button" onclick="fecharTodasCameras()" class="bg-slate-700 text-slate-200 px-3.5 rounded-xl text-sm">
-            Cancelar
-          </button>
-        </div>
-      </div>
-
-      <div id="boxBotoesEntrega" class="space-y-2.5 text-center">
-        <button type="button" id="btnAbrirCameraEnt" onclick="abrirCameraNativa('entrega')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-4 px-4 rounded-xl shadow-md flex flex-col items-center justify-center gap-1">
-          <span class="text-base">📷 Fotografar Placa para Liberar</span>
-          <span class="text-[11px] font-normal text-emerald-100">Confirma que o carro retirado é o correto</span>
-        </button>
-
-        <input type="file" id="cameraInputEnt" accept="image/*" capture="environment" style="position:absolute;opacity:0;width:1px;height:1px;" onchange="processarImagem(event, 'entrega')">
-
-        <div>
-          <label for="galleryInputEnt" class="text-xs text-slate-400 underline cursor-pointer hover:text-slate-200">
-            Ou selecionar foto da placa na galeria
+      <!-- MODO 1: DIGITAÇÃO DA PLACA (PADRÃO ATIVO) -->
+      <form id="boxDigitacaoEntrega" onsubmit="validarEntregaPorDigitacao(event)" class="space-y-3">
+        <div class="space-y-1.5">
+          <label for="inputPlacaEntrega" class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Digite a placa do veículo para confirmar
           </label>
-          <input type="file" id="galleryInputEnt" accept="image/*" class="hidden" onchange="processarImagem(event, 'entrega')">
+          <input type="text" id="inputPlacaEntrega" maxlength="8" autocomplete="off" placeholder="Ex: ABC1D23" class="w-full bg-slate-900 border border-slate-600 rounded-xl px-4 py-3 text-center font-mono text-lg font-bold text-white uppercase tracking-widest placeholder-slate-600 focus:outline-none focus:border-emerald-500">
+        </div>
+
+        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] transition text-white font-bold py-3.5 rounded-xl shadow-md text-sm">
+          ✓ Confirmar Entrega
+        </button>
+      </form>
+
+      <!-- MODO 2: VALIDAÇÃO POR FOTO (CONTROLADO POR FEATURE FLAG) -->
+      <div id="boxFotoEntregaWrapper" class="hidden space-y-3">
+        <div id="cameraLiveBoxEnt" class="hidden space-y-2.5">
+          <video id="videoStreamEnt" autoplay playsinline class="w-full rounded-xl bg-black aspect-video object-cover border border-slate-600"></video>
+          <div class="flex gap-2">
+            <button type="button" onclick="capturarFrameVideo('entrega')" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl shadow">
+              📸 Validar Placa Agora
+            </button>
+            <button type="button" onclick="fecharTodasCameras()" class="bg-slate-700 text-slate-200 px-3.5 rounded-xl text-sm">
+              Cancelar
+            </button>
+          </div>
+        </div>
+
+        <div id="boxBotoesEntrega" class="space-y-2.5 text-center">
+          <button type="button" id="btnAbrirCameraEnt" onclick="abrirCameraNativa('entrega')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-4 px-4 rounded-xl shadow-md flex flex-col items-center justify-center gap-1">
+            <span class="text-base">📷 Fotografar Placa para Liberar</span>
+            <span class="text-[11px] font-normal text-emerald-100">Confirma que o carro retirado é o correto</span>
+          </button>
+
+          <input type="file" id="cameraInputEnt" accept="image/*" capture="environment" style="position:absolute;opacity:0;width:1px;height:1px;" onchange="processarImagem(event, 'entrega')">
+
+          <div>
+            <label for="galleryInputEnt" class="text-xs text-slate-400 underline cursor-pointer hover:text-slate-200">
+              Ou selecionar foto da placa na galeria
+            </label>
+            <input type="file" id="galleryInputEnt" accept="image/*" class="hidden" onchange="processarImagem(event, 'entrega')">
+          </div>
+        </div>
+
+        <div id="loadingOverlayEnt" class="hidden py-6 text-center space-y-2">
+          <div class="w-9 h-9 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
+          <p class="text-sm font-semibold text-white">Conferindo placa do veículo...</p>
         </div>
       </div>
 
-      <div id="loadingOverlayEnt" class="hidden py-6 text-center space-y-2">
-        <div class="w-9 h-9 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
-        <p class="text-sm font-semibold text-white">Conferindo placa do veículo...</p>
-      </div>
-
+      <!-- Feedback de validação (usado em ambos os modos) -->
       <div id="feedbackEntrega" class="hidden rounded-xl p-3.5 border text-xs space-y-2.5">
         <div id="feedbackEntregaTitulo" class="font-bold text-sm"></div>
         <p id="feedbackEntregaMsg" class="leading-relaxed"></p>
         <button type="button" id="btnForcarEntrega" onclick="forcarBaixaManual()" class="hidden w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-2.5 rounded-lg mt-1">
-          Liberar manualmente mesmo assim
+          Confirmar baixa mesmo assim
         </button>
       </div>
     </div>
@@ -375,12 +394,21 @@
         <p class="text-[11px] text-slate-400">Salva localmente apenas neste navegador.</p>
       </div>
 
+      <!-- Controle da Feature Flag de Entrega por Foto -->
+      <div class="bg-slate-900/80 border border-slate-700 rounded-xl p-3 flex items-center justify-between gap-3">
+        <div>
+          <div class="text-xs font-bold text-slate-200">Validar entrega por foto (IA)</div>
+          <div class="text-[11px] text-slate-400">Desativado: exige apenas digitar a placa</div>
+        </div>
+        <input type="checkbox" id="chkFlagEntregaFoto" class="w-5 h-5 accent-emerald-500 rounded cursor-pointer">
+      </div>
+
       <div class="space-y-1.5">
         <div class="flex justify-between items-center">
           <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300">Base de Vagas (Aba Conferência)</label>
           <button type="button" onclick="restaurarCadastroPadrao()" class="text-[11px] text-blue-400 hover:underline">Restaurar exemplo</button>
         </div>
-        <textarea id="inputCadastro" rows="9" class="w-full bg-slate-900 border border-slate-600 rounded-lg p-3 font-mono text-xs text-emerald-300 focus:outline-none focus:border-blue-500"></textarea>
+        <textarea id="inputCadastro" rows="8" class="w-full bg-slate-900 border border-slate-600 rounded-lg p-3 font-mono text-xs text-emerald-300 focus:outline-none focus:border-blue-500"></textarea>
         <p class="text-[11px] text-slate-400">Cadastro usado na aba Conferência para validar se o carro está na vaga certa.</p>
       </div>
 
@@ -391,6 +419,12 @@
   </div>
 
   <script>
+    // ==========================================
+    // FEATURE FLAGS
+    // ==========================================
+    const DEFAULT_FEATURE_ENTREGA_POR_FOTO = false;
+    let featureEntregaPorFoto = DEFAULT_FEATURE_ENTREGA_POR_FOTO;
+
     const CADASTRO_EXEMPLO = [
       { "vaga": "101", "setor": "Subsolo 1", "apto": "11-A", "morador": "Carlos Silva", "placas": ["ABC1D23", "XYZ9876"] },
       { "vaga": "102", "setor": "Subsolo 1", "apto": "12-A", "morador": "Mariana Costa", "placas": ["BRA2E19"] },
@@ -485,9 +519,15 @@
       const patioSalvo = localStorage.getItem('valet_patio');
       const entreguesSalvo = localStorage.getItem('valet_entregues');
       const sessaoSalva = localStorage.getItem('valet_operador_sessao');
+      const flagSalva = localStorage.getItem('flag_entrega_por_foto');
+
+      if (flagSalva !== null) {
+        featureEntregaPorFoto = flagSalva === 'true';
+      }
 
       document.getElementById('inputApiKey').value = apiKey;
       document.getElementById('inputCadastro').value = cadastroSalvo || JSON.stringify(CADASTRO_EXEMPLO, null, 2);
+      document.getElementById('chkFlagEntregaFoto').checked = featureEntregaPorFoto;
 
       if (patioSalvo) {
         try { carrosEstacionados = JSON.parse(patioSalvo); } catch (e) {}
@@ -550,6 +590,7 @@
     function salvarConfiguracoes() {
       const key = document.getElementById('inputApiKey').value.trim();
       const cadastroRaw = document.getElementById('inputCadastro').value.trim();
+      const flagFoto = document.getElementById('chkFlagEntregaFoto').checked;
 
       try {
         JSON.parse(cadastroRaw);
@@ -558,8 +599,11 @@
         return;
       }
 
+      featureEntregaPorFoto = flagFoto;
       localStorage.setItem('gemini_api_key', key);
       localStorage.setItem('condominio_cadastro', cadastroRaw);
+      localStorage.setItem('flag_entrega_por_foto', String(flagFoto));
+
       verificarApiKey();
       toggleModal('modalConfig');
     }
@@ -743,7 +787,6 @@
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
-      // Chamada direta aos aliases rápidos oficiais (sem consulta extra de ListModels)
       const modelosDiretos = [
         'gemini-flash-latest',
         'gemini-flash-lite-latest'
@@ -954,7 +997,25 @@ Regras:
 
       document.getElementById('feedbackEntrega').classList.add('hidden');
       document.getElementById('btnForcarEntrega').classList.add('hidden');
+
+      const boxDigitacao = document.getElementById('boxDigitacaoEntrega');
+      const boxFoto = document.getElementById('boxFotoEntregaWrapper');
+
+      if (featureEntregaPorFoto) {
+        boxDigitacao.classList.add('hidden');
+        boxFoto.classList.remove('hidden');
+      } else {
+        boxFoto.classList.add('hidden');
+        boxDigitacao.classList.remove('hidden');
+        const inputPlaca = document.getElementById('inputPlacaEntrega');
+        inputPlaca.value = '';
+      }
+
       document.getElementById('modalEntrega').classList.remove('hidden');
+
+      if (!featureEntregaPorFoto) {
+        setTimeout(() => document.getElementById('inputPlacaEntrega').focus(), 100);
+      }
     }
 
     function fecharModalEntrega() {
@@ -977,6 +1038,49 @@ Regras:
       salvarPatioStorage();
       renderizarPatio();
       renderizarEntregues();
+    }
+
+    function validarEntregaPorDigitacao(event) {
+      event.preventDefault();
+      if (!veiculoEmEntrega) return;
+
+      const digitadaRaw = document.getElementById('inputPlacaEntrega').value.trim().toUpperCase();
+      const digitada = normalizarTexto(digitadaRaw);
+      const esperada = normalizarTexto(veiculoEmEntrega.placa);
+
+      const boxFeedback = document.getElementById('feedbackEntrega');
+      const titulo = document.getElementById('feedbackEntregaTitulo');
+      const msg = document.getElementById('feedbackEntregaMsg');
+      const btnForcar = document.getElementById('btnForcarEntrega');
+
+      boxFeedback.classList.remove('hidden', 'bg-emerald-950', 'border-emerald-500', 'text-emerald-100', 'bg-rose-950', 'border-rose-500', 'text-rose-100');
+
+      if (!digitada) {
+        boxFeedback.classList.add('bg-rose-950', 'border-rose-500', 'text-rose-100');
+        titulo.textContent = '⚠️ Informe a placa';
+        msg.textContent = 'Digite a placa do veículo antes de confirmar a entrega.';
+        btnForcar.classList.add('hidden');
+        document.getElementById('inputPlacaEntrega').focus();
+        return;
+      }
+
+      if (digitada === esperada) {
+        boxFeedback.classList.add('bg-emerald-950', 'border-emerald-500', 'text-emerald-100');
+        titulo.textContent = '✅ Entrega Confirmada!';
+        msg.textContent = `Veículo ${veiculoEmEntrega.placa} liberado por ${operadorAtual?.nome || 'Operador'}.`;
+        btnForcar.classList.add('hidden');
+
+        concluirBaixaVeiculo(veiculoEmEntrega);
+
+        setTimeout(() => {
+          fecharModalEntrega();
+        }, 900);
+      } else {
+        boxFeedback.classList.add('bg-rose-950', 'border-rose-500', 'text-rose-100');
+        titulo.textContent = '🚨 Placa Não Confere!';
+        msg.textContent = `Você digitou "${digitadaRaw}", mas o veículo selecionado tem placa "${veiculoEmEntrega.placa}". Verifique se está retirando o carro correto.`;
+        btnForcar.classList.remove('hidden');
+      }
     }
 
     function validarEntregaComFoto(leitura) {
