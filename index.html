@@ -17,7 +17,7 @@
       <h1 id="headerTitle" class="text-lg font-bold text-white leading-tight">Estacionar Veículo</h1>
       <p id="headerSubtitle" class="text-xs text-slate-400">Registro rápido de vaga • Valet</p>
     </div>
-    <button onclick="toggleModal('modalConfig')" class="bg-slate-700 hover:bg-slate-600 text-xs font-medium px-3 py-2 rounded-lg border border-slate-600">
+    <button type="button" onclick="toggleModal('modalConfig')" class="bg-slate-700 hover:bg-slate-600 text-xs font-medium px-3 py-2 rounded-lg border border-slate-600">
       ⚙️ Config
     </button>
   </header>
@@ -27,7 +27,7 @@
     <!-- Alerta de API Key ausente -->
     <div id="apiKeyBanner" class="hidden bg-amber-900/50 border border-amber-500/50 text-amber-200 p-3 rounded-xl text-sm flex items-center justify-between gap-2">
       <span>Configure sua Gemini API Key para começar.</span>
-      <button onclick="toggleModal('modalConfig')" class="bg-amber-500 text-slate-950 font-bold px-3 py-1.5 rounded-lg text-xs shrink-0">
+      <button type="button" onclick="toggleModal('modalConfig')" class="bg-amber-500 text-slate-950 font-bold px-3 py-1.5 rounded-lg text-xs shrink-0">
         Configurar
       </button>
     </div>
@@ -37,21 +37,20 @@
     <!-- ========================================== -->
     <div id="abaEstacionar" class="space-y-5">
       
-      <!-- Captura Estacionar -->
       <div class="bg-slate-800 border border-slate-700 rounded-2xl p-4 text-center space-y-3 shadow-lg">
         <div id="cameraLiveBoxEst" class="hidden space-y-3">
           <video id="videoStreamEst" autoplay playsinline class="w-full rounded-xl bg-black aspect-video object-cover border border-slate-600"></video>
           <div class="flex gap-2">
-            <button onclick="capturarFrameVideo('estacionar')" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 rounded-xl shadow">
+            <button type="button" onclick="capturarFrameVideo('estacionar')" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 rounded-xl shadow">
               📸 Bater Foto Agora
             </button>
-            <button onclick="fecharTodasCameras()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold px-4 rounded-xl">
+            <button type="button" onclick="fecharTodasCameras()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold px-4 rounded-xl">
               Cancelar
             </button>
           </div>
         </div>
 
-        <button id="btnAbrirCameraEst" onclick="abrirCameraNativa('estacionar')" class="w-full bg-blue-600 hover:bg-blue-500 active:scale-[0.99] transition text-white font-bold py-5 px-4 rounded-xl shadow-md flex flex-col items-center justify-center gap-1.5">
+        <button type="button" id="btnAbrirCameraEst" onclick="abrirCameraNativa('estacionar')" class="w-full bg-blue-600 hover:bg-blue-500 active:scale-[0.99] transition text-white font-bold py-5 px-4 rounded-xl shadow-md flex flex-col items-center justify-center gap-1.5">
           <span class="text-lg">📷 Registrar Carro na Vaga</span>
           <span class="text-xs font-normal text-blue-200">Fotografe a placa + parede/cor/setor ou número</span>
         </button>
@@ -75,11 +74,11 @@
         </div>
       </div>
 
-      <!-- Card de Confirmação / Edição Rápida após foto -->
+      <!-- Card de Confirmação / Edição Rápida -->
       <div id="cardRegistroEstacionar" class="hidden bg-slate-800 border-2 border-emerald-500/80 rounded-2xl p-4 space-y-3 shadow-xl">
         <div class="flex items-center justify-between">
           <span class="bg-emerald-500 text-slate-950 text-xs font-extrabold uppercase px-2.5 py-0.5 rounded">Vaga Registrada</span>
-          <button onclick="document.getElementById('cardRegistroEstacionar').classList.add('hidden')" class="text-xs text-slate-400 hover:text-white">Fechar</button>
+          <button type="button" onclick="document.getElementById('cardRegistroEstacionar').classList.add('hidden')" class="text-xs text-slate-400 hover:text-white">Fechar</button>
         </div>
 
         <div class="grid grid-cols-2 gap-2.5 text-sm">
@@ -97,7 +96,7 @@
           </div>
         </div>
 
-        <button onclick="salvarAtualizacaoRegistro()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-sm">
+        <button type="button" onclick="salvarAtualizacaoRegistro()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-sm">
           ✓ Confirmar Dados Salvos
         </button>
       </div>
@@ -121,10 +120,8 @@
     <!-- ========================================== -->
     <div id="abaConferencia" class="hidden space-y-5">
       
-      <!-- Captura Conferência -->
       <div class="bg-slate-800 border border-slate-700 rounded-2xl p-4 text-center space-y-3 shadow-lg">
         
-        <!-- Campo Opcional de Vaga -->
         <div class="text-left pb-1">
           <label for="inputVagaManual" class="block text-xs font-semibold text-slate-300 mb-1">
             Número da Vaga <span class="text-slate-400 font-normal">(opcional — preencha se não estiver visível na foto)</span>
@@ -135,16 +132,16 @@
         <div id="cameraLiveBoxConf" class="hidden space-y-3">
           <video id="videoStreamConf" autoplay playsinline class="w-full rounded-xl bg-black aspect-video object-cover border border-slate-600"></video>
           <div class="flex gap-2">
-            <button onclick="capturarFrameVideo('conferencia')" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 rounded-xl shadow">
+            <button type="button" onclick="capturarFrameVideo('conferencia')" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 rounded-xl shadow">
               📸 Conferir Agora
             </button>
-            <button onclick="fecharTodasCameras()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold px-4 rounded-xl">
+            <button type="button" onclick="fecharTodasCameras()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold px-4 rounded-xl">
               Cancelar
             </button>
           </div>
         </div>
 
-        <button id="btnAbrirCameraConf" onclick="abrirCameraNativa('conferencia')" class="w-full bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] transition text-white font-bold py-5 px-4 rounded-xl shadow-md flex flex-col items-center justify-center gap-1.5">
+        <button type="button" id="btnAbrirCameraConf" onclick="abrirCameraNativa('conferencia')" class="w-full bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] transition text-white font-bold py-5 px-4 rounded-xl shadow-md flex flex-col items-center justify-center gap-1.5">
           <span class="text-lg">📋 Conferir Vaga + Veículo</span>
           <span class="text-xs font-normal text-indigo-200">Enquadre a placa e a vaga (ou informe o número acima)</span>
         </button>
@@ -207,7 +204,7 @@
       <div id="historicoSection" class="hidden space-y-2">
         <div class="flex justify-between items-center">
           <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Últimas Conferências</h3>
-          <button onclick="limparHistorico()" class="text-xs text-slate-500 hover:text-slate-300">Limpar</button>
+          <button type="button" onclick="limparHistorico()" class="text-xs text-slate-500 hover:text-slate-300">Limpar</button>
         </div>
         <div id="listaHistorico" class="space-y-2"></div>
       </div>
@@ -219,11 +216,11 @@
   <!-- BARRA DE NAVEGAÇÃO INFERIOR (2 ABAS)       -->
   <!-- ========================================== -->
   <nav class="fixed bottom-0 inset-x-0 bg-slate-800 border-t border-slate-700 z-30 flex shadow-2xl">
-    <button id="tabBtnEstacionar" onclick="mudarAba('estacionar')" class="flex-1 py-3 flex flex-col items-center justify-center gap-1 text-blue-400 border-t-2 border-blue-500 bg-slate-800 transition">
+    <button type="button" id="tabBtnEstacionar" onclick="mudarAba('estacionar')" class="flex-1 py-3 flex flex-col items-center justify-center gap-1 text-blue-400 border-t-2 border-blue-500 bg-slate-800 transition">
       <span class="text-xl leading-none">🚗</span>
       <span class="text-xs font-bold">Estacionar</span>
     </button>
-    <button id="tabBtnConferencia" onclick="mudarAba('conferencia')" class="flex-1 py-3 flex flex-col items-center justify-center gap-1 text-slate-400 border-t-2 border-transparent hover:text-slate-200 transition">
+    <button type="button" id="tabBtnConferencia" onclick="mudarAba('conferencia')" class="flex-1 py-3 flex flex-col items-center justify-center gap-1 text-slate-400 border-t-2 border-transparent hover:text-slate-200 transition">
       <span class="text-xl leading-none">📋</span>
       <span class="text-xs font-bold">Conferência</span>
     </button>
@@ -239,10 +236,9 @@
           <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Validação de Segurança</span>
           <h2 class="text-lg font-bold text-white">Confirmar Entrega do Veículo</h2>
         </div>
-        <button onclick="fecharModalEntrega()" class="text-slate-400 hover:text-white text-2xl leading-none px-1">&times;</button>
+        <button type="button" onclick="fecharModalEntrega()" class="text-slate-400 hover:text-white text-2xl leading-none px-1">&times;</button>
       </div>
 
-      <!-- Resumo do veículo selecionado -->
       <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 flex items-center justify-between">
         <div>
           <div class="text-xs text-slate-400">Veículo a entregar:</div>
@@ -254,22 +250,20 @@
         </div>
       </div>
 
-      <!-- Câmera ao vivo para validar entrega -->
       <div id="cameraLiveBoxEnt" class="hidden space-y-2.5">
         <video id="videoStreamEnt" autoplay playsinline class="w-full rounded-xl bg-black aspect-video object-cover border border-slate-600"></video>
         <div class="flex gap-2">
-          <button onclick="capturarFrameVideo('entrega')" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl shadow">
+          <button type="button" onclick="capturarFrameVideo('entrega')" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl shadow">
             📸 Validar Placa Agora
           </button>
-          <button onclick="fecharTodasCameras()" class="bg-slate-700 text-slate-200 px-3.5 rounded-xl text-sm">
+          <button type="button" onclick="fecharTodasCameras()" class="bg-slate-700 text-slate-200 px-3.5 rounded-xl text-sm">
             Cancelar
           </button>
         </div>
       </div>
 
-      <!-- Botão capturar foto da placa -->
       <div id="boxBotoesEntrega" class="space-y-2.5 text-center">
-        <button id="btnAbrirCameraEnt" onclick="abrirCameraNativa('entrega')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-4 px-4 rounded-xl shadow-md flex flex-col items-center justify-center gap-1">
+        <button type="button" id="btnAbrirCameraEnt" onclick="abrirCameraNativa('entrega')" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-4 px-4 rounded-xl shadow-md flex flex-col items-center justify-center gap-1">
           <span class="text-base">📷 Fotografar Placa para Liberar</span>
           <span class="text-[11px] font-normal text-emerald-100">Confirma que o carro retirado é o correto</span>
         </button>
@@ -284,17 +278,15 @@
         </div>
       </div>
 
-      <!-- Loading da validação de entrega -->
       <div id="loadingOverlayEnt" class="hidden py-6 text-center space-y-2">
         <div class="w-9 h-9 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
         <p id="loadingTextoEnt" class="text-sm font-semibold text-white">Conferindo placa...</p>
       </div>
 
-      <!-- Alerta de Divergência / Resultado da Entrega -->
       <div id="feedbackEntrega" class="hidden rounded-xl p-3.5 border text-xs space-y-2.5">
         <div id="feedbackEntregaTitulo" class="font-bold text-sm"></div>
         <p id="feedbackEntregaMsg" class="leading-relaxed"></p>
-        <button id="btnForcarEntrega" onclick="forcarBaixaManual()" class="hidden w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-2.5 rounded-lg mt-1">
+        <button type="button" id="btnForcarEntrega" onclick="forcarBaixaManual()" class="hidden w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-2.5 rounded-lg mt-1">
           Liberar manualmente mesmo assim
         </button>
       </div>
@@ -308,7 +300,7 @@
     <div class="max-w-md mx-auto bg-slate-800 border border-slate-700 rounded-2xl p-5 space-y-5 my-4">
       <div class="flex justify-between items-center border-b border-slate-700 pb-3">
         <h2 class="text-lg font-bold text-white">Configuração & Base</h2>
-        <button onclick="toggleModal('modalConfig')" class="text-slate-400 hover:text-white text-xl font-bold px-2">&times;</button>
+        <button type="button" onclick="toggleModal('modalConfig')" class="text-slate-400 hover:text-white text-xl font-bold px-2">&times;</button>
       </div>
 
       <div class="space-y-1.5">
@@ -320,22 +312,19 @@
       <div class="space-y-1.5">
         <div class="flex justify-between items-center">
           <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300">Base de Vagas (Aba Conferência)</label>
-          <button onclick="restaurarCadastroPadrao()" class="text-[11px] text-blue-400 hover:underline">Restaurar exemplo</button>
+          <button type="button" onclick="restaurarCadastroPadrao()" class="text-[11px] text-blue-400 hover:underline">Restaurar exemplo</button>
         </div>
         <textarea id="inputCadastro" rows="9" class="w-full bg-slate-900 border border-slate-600 rounded-lg p-3 font-mono text-xs text-emerald-300 focus:outline-none focus:border-blue-500"></textarea>
         <p class="text-[11px] text-slate-400">Cadastro usado na aba Conferência para validar se o carro está na vaga certa.</p>
       </div>
 
-      <button onclick="salvarConfiguracoes()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl transition">
+      <button type="button" onclick="salvarConfiguracoes()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl transition">
         Salvar Configurações
       </button>
     </div>
   </div>
 
   <script>
-    // ==========================================
-    // 1. ESTADO E DADOS INICIAIS
-    // ==========================================
     const CADASTRO_EXEMPLO = [
       { "vaga": "101", "setor": "Subsolo 1", "apto": "11-A", "morador": "Carlos Silva", "placas": ["ABC1D23", "XYZ9876"] },
       { "vaga": "102", "setor": "Subsolo 1", "apto": "12-A", "morador": "Mariana Costa", "placas": ["BRA2E19"] },
@@ -349,9 +338,6 @@
     let historicoConferencia = [];
     let mediaStreamAtivo = null;
 
-    // ==========================================
-    // 2. INICIALIZAÇÃO E NAVEGAÇÃO ENTRE ABAS
-    // ==========================================
     window.addEventListener('DOMContentLoaded', () => {
       const apiKey = localStorage.getItem('gemini_api_key') || '';
       const cadastroSalvo = localStorage.getItem('condominio_cadastro');
@@ -429,9 +415,6 @@
       toggleModal('modalConfig');
     }
 
-    // ==========================================
-    // 3. CÂMERA AO VIVO NATIVA + FALLBACK
-    // ==========================================
     function getSufixoModo(modo) {
       if (modo === 'estacionar') return 'Est';
       if (modo === 'conferencia') return 'Conf';
@@ -496,9 +479,6 @@
       }, 'image/jpeg', 0.85);
     }
 
-    // ==========================================
-    // 4. PROCESSAMENTO DE IMAGEM E FALLBACK API
-    // ==========================================
     async function processarImagem(event, modo) {
       const file = event.target.files[0];
       if (!file) return;
@@ -575,38 +555,33 @@
       });
     }
 
-Abrir o ficheiro index.html para edição
-Aceda a [https://github.com/lhbonfim/Qualavaga](https://github.com/lhbonfim/Qualavaga), toque em index.html e selecione o ícone de lápis (Edit this file) no canto superior direito.
-Verification: O editor de código abre no navegador do telemóvel.
-Substituir a função analisarComGemini pela deteção automática de modelos
-Localize toda a função async function analisarComGemini(base64Image, apiKey, loadingLabelId) e substitua-a pelo código abaixo, que obtém os modelos válidos da sua conta e aplica o fallback:
-javascript
-97 linhas
-async function obterModelosDisponiveis(apiKey) {
-  const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
-  if (!resp.ok) throw new Error("Não foi possível listar os modelos da API Key.");
-  const data = await resp.json();
-  
-  // Filtra apenas modelos que suportam generateContent e prioriza variantes Flash
-  const validos = (data.models || [])
-    .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
-    .map(m => m.name.replace('models/', ''));
+    async function obterModelosDisponiveis(apiKey) {
+      const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({}));
+        throw new Error(err.error?.message || "Não foi possível validar sua API Key.");
+      }
+      const data = await resp.json();
 
-  const flash = validos.filter(nome => nome.includes('flash') && !nome.includes('8b') && !nome.includes('thinking'));
-  const outros = validos.filter(nome => !flash.includes(nome));
-  return [...flash, ...outros];
-}
+      const validos = (data.models || [])
+        .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+        .map(m => m.name.replace('models/', ''));
 
-async function analisarComGemini(base64Image, apiKey, loadingLabelId) {
-  const lbl = document.getElementById(loadingLabelId);
-  if (lbl) lbl.textContent = "A verificar modelos disponíveis...";
+      const flash = validos.filter(nome => nome.includes('flash') && !nome.includes('8b') && !nome.includes('thinking') && !nome.includes('audio') && !nome.includes('image'));
+      const outros = validos.filter(nome => !flash.includes(nome) && nome.startsWith('gemini-'));
+      return [...flash, ...outros];
+    }
 
-  const modelosDisponiveis = await obterModelosDisponiveis(apiKey);
-  if (modelosDisponiveis.length === 0) {
-    throw new Error("Nenhum modelo compatível encontrado para esta chave API.");
-  }
+    async function analisarComGemini(base64Image, apiKey, loadingLabelId) {
+      const lbl = document.getElementById(loadingLabelId);
+      if (lbl) lbl.textContent = "Verificando modelos...";
 
-  const systemInstruction = `Você é um sistema de visão computacional especializado em estacionamentos e garagens no Brasil.
+      const modelosDisponiveis = await obterModelosDisponiveis(apiKey);
+      if (modelosDisponiveis.length === 0) {
+        throw new Error("Nenhum modelo compatível encontrado para esta chave API.");
+      }
+
+      const systemInstruction = `Você é um sistema de visão computacional especializado em estacionamentos e garagens no Brasil.
 Analise a foto do veículo e extraia os dados no schema JSON solicitado.
 
 Regras:
@@ -616,83 +591,70 @@ Regras:
 4. Setor ou Cor do Ambiente: Identifique setor, bloco, subsolo ou cor predominante pintada nas colunas/paredes da vaga (ex: "Setor B", "Subsolo 1", "Parede Amarela"). Se não houver, retorne null.
 5. Posicionamento: Indique se o carro está dentro das faixas ou invadindo a vaga ao lado.`;
 
-  const payload = {
-    systemInstruction: { parts: [{ text: systemInstruction }] },
-    contents: [{
-      parts: [
-        { text: "Extraia a placa, veículo, número da vaga e setor/cor desta imagem." },
-        { inlineData: { mimeType: "image/jpeg", data: base64Image } }
-      ]
-    }],
-    generationConfig: {
-      temperature: 0.1,
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: "OBJECT",
-        properties: {
-          placa: { type: "STRING", nullable: true },
-          veiculo_descricao: { type: "STRING" },
-          numero_vaga: { type: "STRING", nullable: true },
-          setor_ou_cor: { type: "STRING", nullable: true },
-          posicionamento: {
-            type: "STRING",
-            enum: ["Dentro da vaga", "Invadindo vaga vizinha", "Indeterminado"]
+      const payload = {
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        contents: [{
+          parts: [
+            { text: "Extraia a placa, veículo, número da vaga e setor/cor desta imagem." },
+            { inlineData: { mimeType: "image/jpeg", data: base64Image } }
+          ]
+        }],
+        generationConfig: {
+          temperature: 0.1,
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              placa: { type: "STRING", nullable: true },
+              veiculo_descricao: { type: "STRING" },
+              numero_vaga: { type: "STRING", nullable: true },
+              setor_ou_cor: { type: "STRING", nullable: true },
+              posicionamento: {
+                type: "STRING",
+                enum: ["Dentro da vaga", "Invadindo vaga vizinha", "Indeterminado"]
+              }
+            },
+            required: ["placa", "veiculo_descricao", "numero_vaga", "setor_ou_cor", "posicionamento"]
           }
-        },
-        required: ["placa", "veiculo_descricao", "numero_vaga", "setor_ou_cor", "posicionamento"]
-      }
-    }
-  };
-
-  let ultimoErro = null;
-
-  for (const modelo of modelosDisponiveis) {
-    try {
-      if (lbl) lbl.textContent = `Analisando (${modelo})...`;
-
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${apiKey}`;
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-
-      if (!response.ok) {
-        const errData = await response.json().catch(() => ({}));
-        const msg = errData.error?.message || `HTTP ${response.status}`;
-        if (response.status === 503 || response.status === 429 || response.status === 404 || msg.toLowerCase().includes('high demand')) {
-          ultimoErro = new Error(msg);
-          continue;
         }
-        throw new Error(msg);
-      }
+      };
 
-      const data = await response.json();
-      const textResponse = data.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!textResponse) throw new Error("Resposta vazia da IA.");
-      return JSON.parse(textResponse);
+      let ultimoErro = null;
 
-    } catch (err) {
-      ultimoErro = err;
-    }
-  }
+      for (const modelo of modelosDisponiveis) {
+        try {
+          if (lbl) lbl.textContent = `Analisando (${modelo})...`;
 
-  throw ultimoErro || new Error("Todos os modelos disponíveis falharam. Tente novamente.");
-}
-Verification: As funções obterModelosDisponiveis e analisarComGemini ficam guardadas sem erros de sintaxe no ficheiro.
-Guardar alterações e atualizar a página no telemóvel
-Toque em Commit changes..., aguarde cerca de 45 segundos para o GitHub Pages compilar a nova versão e faça uma atualização forçada na página [https://lhbonfim.github.io/Qualavaga/](https://lhbonfim.github.io/Qualavaga/).
-Verification: Ao tirar ou enviar uma foto, o texto de carregamento mostra o nome exato do modelo ativo (ex: Analisando (gemini-3.8-flash)...) e devolve o resultado da leitura sem erros 404.
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${apiKey}`;
+          const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            const errData = await response.json().catch(() => ({}));
+            const msg = errData.error?.message || `HTTP ${response.status}`;
+            if (response.status === 503 || response.status === 429 || response.status === 404 || response.status === 400 || msg.toLowerCase().includes('high demand')) {
+              ultimoErro = new Error(msg);
+              continue;
+            }
+            throw new Error(msg);
+          }
+
+          const data = await response.json();
+          const textResponse = data.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!textResponse) throw new Error("Resposta vazia da IA.");
+          return JSON.parse(textResponse);
+
+        } catch (err) {
           ultimoErro = err;
         }
       }
 
-      throw ultimoErro || new Error("Serviço temporariamente indisponível. Tente novamente.");
+      throw ultimoErro || new Error("Todos os modelos disponíveis falharam. Tente novamente.");
     }
 
-    // ==========================================
-    // 5. LÓGICA ABA 1: ESTACIONAR E ENTREGAR
-    // ==========================================
     function registrarCarroEstacionado(leitura) {
       const localDetectado = [
         leitura.numero_vaga ? `Vaga ${leitura.numero_vaga}` : null,
@@ -731,7 +693,6 @@ Verification: Ao tirar ou enviar uma foto, o texto de carregamento mostra o nome
       document.getElementById('cardRegistroEstacionar').classList.add('hidden');
     }
 
-    // Fluxo de Confirmação por Foto na Entrega
     function abrirConfirmacaoEntrega(id) {
       const carro = carrosEstacionados.find(c => c.id === id);
       if (!carro) return;
@@ -766,7 +727,6 @@ Verification: Ao tirar ou enviar uma foto, o texto de carregamento mostra o nome
       boxFeedback.classList.remove('hidden', 'bg-emerald-950', 'border-emerald-500', 'text-emerald-100', 'bg-rose-950', 'border-rose-500', 'text-rose-100');
 
       if (lida && lida === esperada) {
-        // Placa bateu: conclui entrega imediatamente
         boxFeedback.classList.add('bg-emerald-950', 'border-emerald-500', 'text-emerald-100');
         titulo.textContent = '✅ Placa Confirmada!';
         msg.textContent = `Veículo ${leitura.placa} validado com sucesso. Baixa realizada.`;
@@ -780,7 +740,6 @@ Verification: Ao tirar ou enviar uma foto, o texto de carregamento mostra o nome
           fecharModalEntrega();
         }, 1200);
       } else {
-        // Placa diferente ou ilegível: bloqueia e alerta
         boxFeedback.classList.add('bg-rose-950', 'border-rose-500', 'text-rose-100');
         titulo.textContent = lida ? '🚨 Atenção: Placa Diferente!' : '🔍 Placa Não Identificada na Foto';
         msg.textContent = lida
@@ -830,16 +789,13 @@ Verification: Ao tirar ou enviar uma foto, o texto de carregamento mostra o nome
             <div class="text-sm font-bold text-amber-300 truncate">📍 ${item.local}</div>
             <div class="text-xs text-slate-300 truncate">${item.veiculo}</div>
           </div>
-          <button onclick="abrirConfirmacaoEntrega(${item.id})" class="bg-slate-700 hover:bg-emerald-600 text-slate-200 hover:text-white text-xs font-bold px-3 py-2.5 rounded-lg shrink-0 transition">
+          <button type="button" onclick="abrirConfirmacaoEntrega(${item.id})" class="bg-slate-700 hover:bg-emerald-600 text-slate-200 hover:text-white text-xs font-bold px-3 py-2.5 rounded-lg shrink-0 transition">
             Entregue
           </button>
         </div>
       `).join('');
     }
 
-    // ==========================================
-    // 6. LÓGICA ABA 2: CONFERÊNCIA (CONDOMÍNIO)
-    // ==========================================
     function normalizarTexto(str) {
       return (str || '').toString().trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
     }
