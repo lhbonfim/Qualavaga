@@ -56,7 +56,7 @@
     <!-- Header -->
     <header class="bg-slate-800 border-b border-slate-700 px-4 py-3 sticky top-0 z-20 flex justify-between items-center gap-2">
       <div class="min-w-0">
-        <h1 id="headerTitle" class="text-base font-bold text-white leading-tight truncate">Estacionar Veículo</h1>
+        <h1 id="headerTitle" class="text-base font-bold text-white leading-tight truncate">Operação Valet</h1>
         <p class="text-[11px] text-emerald-400 truncate">
           👤 <span id="operadorLogadoNome" class="font-semibold">-</span>
         </p>
@@ -82,104 +82,158 @@
       </div>
 
       <!-- ========================================== -->
-      <!-- ABA 1: ESTACIONAR (VALET)                  -->
+      <!-- ABA 1: VALET (HOME / ESTACIONAR / ENTREGAR)-->
       <!-- ========================================== -->
-      <div id="abaEstacionar" class="space-y-5">
-        
-        <div class="bg-slate-800 border border-slate-700 rounded-2xl p-4 text-center space-y-3 shadow-lg">
-          <div id="cameraLiveBoxEst" class="hidden space-y-3">
-            <video id="videoStreamEst" autoplay playsinline class="w-full rounded-xl bg-black aspect-video object-cover border border-slate-600"></video>
-            <div class="flex gap-2">
-              <button type="button" onclick="capturarFrameVideo('estacionar')" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 rounded-xl shadow">
-                📸 Bater Foto Agora
-              </button>
-              <button type="button" onclick="fecharTodasCameras()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold px-4 rounded-xl">
-                Cancelar
-              </button>
-            </div>
-          </div>
+      <div id="abaValet" class="space-y-5">
 
-          <button type="button" id="btnAbrirCameraEst" onclick="abrirCameraNativa('estacionar')" class="w-full bg-blue-600 hover:bg-blue-500 active:scale-[0.99] transition text-white font-bold py-5 px-4 rounded-xl shadow-md flex flex-col items-center justify-center gap-1.5">
-            <span class="text-lg">📷 Registrar Carro na Vaga</span>
-            <span class="text-xs font-normal text-blue-200">Fotografe a placa + parede/cor/setor ou número</span>
-          </button>
+        <!-- TELA 1.1: HOME DO VALET (2 BOTÕES PRINCIPAIS) -->
+        <div id="valetHome" class="space-y-4 pt-2">
+          <div class="grid grid-cols-1 gap-4">
+            <button type="button" onclick="abrirSubTelaValet('estacionar')" class="w-full bg-blue-600 hover:bg-blue-500 active:scale-[0.99] transition text-white p-6 rounded-2xl shadow-lg border border-blue-400/30 flex items-center gap-4 text-left">
+              <div class="w-14 h-14 bg-blue-950/50 rounded-xl flex items-center justify-center text-3xl shrink-0">
+                📥
+              </div>
+              <div>
+                <div class="text-xl font-extrabold tracking-tight">Estacionar</div>
+                <div class="text-xs text-blue-100 mt-0.5">Ler placa e vaga do veículo que está entrando</div>
+              </div>
+            </button>
 
-          <input type="file" id="cameraInputEst" accept="image/*" capture="environment" style="position:absolute;opacity:0;width:1px;height:1px;" onchange="processarImagem(event, 'estacionar')">
-
-          <div class="pt-1">
-            <label for="galleryInputEst" class="text-xs text-slate-400 underline cursor-pointer hover:text-slate-200">
-              Ou selecionar foto da galeria
-            </label>
-            <input type="file" id="galleryInputEst" accept="image/*" class="hidden" onchange="processarImagem(event, 'estacionar')">
-          </div>
-        </div>
-
-        <!-- Preview e Loading Estacionar -->
-        <div id="previewContainerEst" class="hidden relative rounded-2xl overflow-hidden border border-slate-700 bg-black aspect-video flex items-center justify-center">
-          <img id="previewImgEst" class="max-h-64 object-contain" alt="Preview Estacionar">
-          <div id="loadingOverlayEst" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center">
-            <div class="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-3"></div>
-            <p class="font-semibold text-white">Analisando imagem...</p>
-            <p id="loadingTimerEst" class="text-xs text-blue-300 mt-1 font-mono">Tempo restante: 15s</p>
+            <button type="button" onclick="abrirSubTelaValet('entregar')" class="w-full bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] transition text-white p-6 rounded-2xl shadow-lg border border-emerald-400/30 flex items-center justify-between gap-4 text-left">
+              <div class="flex items-center gap-4">
+                <div class="w-14 h-14 bg-emerald-950/50 rounded-xl flex items-center justify-center text-3xl shrink-0">
+                  📤
+                </div>
+                <div>
+                  <div class="text-xl font-extrabold tracking-tight">Entregar</div>
+                  <div class="text-xs text-emerald-100 mt-0.5">Buscar placa e dar baixa na retirada</div>
+                </div>
+              </div>
+              <span id="badgeQtdEstacionadosHome" class="bg-emerald-950/70 text-emerald-200 font-mono font-bold text-sm px-3 py-1 rounded-full border border-emerald-400/30 shrink-0">
+                0
+              </span>
+            </button>
           </div>
         </div>
 
-        <!-- Card de Confirmação / Preenchimento Manual -->
-        <div id="cardRegistroEstacionar" class="hidden bg-slate-800 border-2 rounded-2xl p-4 space-y-3 shadow-xl transition-all">
+        <!-- TELA 1.2: SUBTELA ESTACIONAR -->
+        <div id="valetTelaEstacionar" class="hidden space-y-4">
           <div class="flex items-center justify-between">
-            <span id="badgeRegistroEst" class="text-xs font-extrabold uppercase px-2.5 py-0.5 rounded">Vaga Registrada</span>
-            <button type="button" onclick="cancelarRegistroPendente()" class="text-xs text-slate-400 hover:text-white">Fechar</button>
+            <button type="button" onclick="abrirSubTelaValet('home')" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-300 hover:text-white bg-slate-800 border border-slate-700 px-3 py-2 rounded-xl">
+              ← Voltar
+            </button>
+            <span class="text-xs font-bold uppercase tracking-wider text-blue-400">Entrada de Veículo</span>
           </div>
 
-          <p id="avisoRegistroEst" class="hidden text-xs text-amber-200 bg-amber-950/60 border border-amber-500/40 rounded-lg p-2.5 leading-relaxed"></p>
+          <div class="bg-slate-800 border border-slate-700 rounded-2xl p-4 text-center space-y-3 shadow-lg">
+            <div id="cameraLiveBoxEst" class="hidden space-y-3">
+              <video id="videoStreamEst" autoplay playsinline class="w-full rounded-xl bg-black aspect-video object-cover border border-slate-600"></video>
+              <div class="flex gap-2">
+                <button type="button" onclick="capturarFrameVideo('estacionar')" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 rounded-xl shadow">
+                  📸 Bater Foto Agora
+                </button>
+                <button type="button" onclick="fecharTodasCameras()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold px-4 rounded-xl">
+                  Cancelar
+                </button>
+              </div>
+            </div>
 
-          <div class="grid grid-cols-2 gap-2.5 text-sm">
-            <div>
-              <label class="block text-[11px] text-slate-400 mb-1">Placa</label>
-              <input type="text" id="editPlaca" placeholder="Ex: ABC1D23" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-2 font-mono font-bold text-white uppercase focus:outline-none focus:border-blue-500">
-            </div>
-            <div>
-              <label class="block text-[11px] text-slate-400 mb-1">Vaga / Setor / Cor *</label>
-              <input type="text" id="editLocal" placeholder="Digite a vaga..." class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-2 font-bold text-white focus:outline-none focus:border-amber-400">
-            </div>
-            <div class="col-span-2">
-              <label class="block text-[11px] text-slate-400 mb-1">Veículo (Modelo / Cor)</label>
-              <input type="text" id="editVeiculo" placeholder="Ex: Onix Prata" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-2 text-slate-200 focus:outline-none focus:border-blue-500">
+            <button type="button" id="btnAbrirCameraEst" onclick="abrirCameraNativa('estacionar')" class="w-full bg-blue-600 hover:bg-blue-500 active:scale-[0.99] transition text-white font-bold py-5 px-4 rounded-xl shadow-md flex flex-col items-center justify-center gap-1.5">
+              <span class="text-lg">📷 Ler Placa e Vaga</span>
+              <span class="text-xs font-normal text-blue-200">Fotografe a placa + parede/cor/setor ou número</span>
+            </button>
+
+            <input type="file" id="cameraInputEst" accept="image/*" capture="environment" style="position:absolute;opacity:0;width:1px;height:1px;" onchange="processarImagem(event, 'estacionar')">
+
+            <div class="pt-1">
+              <label for="galleryInputEst" class="text-xs text-slate-400 underline cursor-pointer hover:text-slate-200">
+                Ou selecionar foto da galeria
+              </label>
+              <input type="file" id="galleryInputEst" accept="image/*" class="hidden" onchange="processarImagem(event, 'estacionar')">
             </div>
           </div>
 
-          <button type="button" id="btnConfirmarEst" onclick="confirmarRegistroEstacionar()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-sm shadow">
-            ✓ Confirmar e Salvar
-          </button>
+          <!-- Preview e Loading Estacionar -->
+          <div id="previewContainerEst" class="hidden relative rounded-2xl overflow-hidden border border-slate-700 bg-black aspect-video flex items-center justify-center">
+            <img id="previewImgEst" class="max-h-64 object-contain" alt="Preview Estacionar">
+            <div id="loadingOverlayEst" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center">
+              <div class="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-3"></div>
+              <p class="font-semibold text-white">Analisando imagem...</p>
+              <p id="loadingTimerEst" class="text-xs text-blue-300 mt-1 font-mono">Tempo restante: 15s</p>
+            </div>
+          </div>
+
+          <!-- Card de Confirmação / Preenchimento Manual -->
+          <div id="cardRegistroEstacionar" class="hidden bg-slate-800 border-2 rounded-2xl p-4 space-y-3 shadow-xl transition-all">
+            <div class="flex items-center justify-between">
+              <span id="badgeRegistroEst" class="text-xs font-extrabold uppercase px-2.5 py-0.5 rounded">Vaga Registrada</span>
+              <button type="button" onclick="cancelarRegistroPendente()" class="text-xs text-slate-400 hover:text-white">Fechar</button>
+            </div>
+
+            <p id="avisoRegistroEst" class="hidden text-xs text-amber-200 bg-amber-950/60 border border-amber-500/40 rounded-lg p-2.5 leading-relaxed"></p>
+
+            <div class="grid grid-cols-2 gap-2.5 text-sm">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Placa</label>
+                <input type="text" id="editPlaca" placeholder="Ex: ABC1D23" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-2 font-mono font-bold text-white uppercase focus:outline-none focus:border-blue-500">
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Vaga / Setor / Cor *</label>
+                <input type="text" id="editLocal" placeholder="Digite a vaga..." class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-2 font-bold text-white focus:outline-none focus:border-amber-400">
+              </div>
+              <div class="col-span-2">
+                <label class="block text-[11px] text-slate-400 mb-1">Veículo (Modelo / Cor)</label>
+                <input type="text" id="editVeiculo" placeholder="Ex: Onix Prata" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-2 text-slate-200 focus:outline-none focus:border-blue-500">
+              </div>
+            </div>
+
+            <button type="button" id="btnConfirmarEst" onclick="confirmarRegistroEstacionar()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-sm shadow">
+              ✓ Confirmar e Salvar
+            </button>
+          </div>
         </div>
 
-        <!-- Busca e Lista de Veículos Estacionados -->
-        <div class="space-y-3">
-          <div class="flex justify-between items-center">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Carros Estacionados (<span id="contadorPatio">0</span>)
-            </h2>
+        <!-- TELA 1.3: SUBTELA ENTREGAR -->
+        <div id="valetTelaEntregar" class="hidden space-y-4">
+          <div class="flex items-center justify-between">
+            <button type="button" onclick="abrirSubTelaValet('home')" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-300 hover:text-white bg-slate-800 border border-slate-700 px-3 py-2 rounded-xl">
+              ← Voltar
+            </button>
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">
+              Carros no Pátio (<span id="contadorPatio">0</span>)
+            </span>
           </div>
 
-          <input type="text" id="buscaPatio" oninput="renderizarPatio()" placeholder="🔍 Buscar placa, modelo, vaga ou valet..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-blue-500">
+          <div class="space-y-1.5">
+            <label for="buscaPatio" class="block text-xs font-semibold text-slate-300">Pesquisar placa para entrega</label>
+            <input type="text" id="buscaPatio" oninput="renderizarPatio()" placeholder="🔍 Digite a placa, modelo ou vaga..." class="w-full bg-slate-800 border border-slate-600 rounded-xl px-3.5 py-3 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-emerald-500 uppercase">
+          </div>
 
           <div id="listaPatio" class="space-y-2.5"></div>
         </div>
 
-        <!-- Histórico de Veículos Entregues -->
-        <div id="secaoEntregues" class="hidden space-y-2.5 pt-2 border-t border-slate-800">
-          <div class="flex justify-between items-center">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Histórico de Entregas (<span id="contadorEntregues">0</span>)
-            </h2>
-            <button type="button" onclick="limparEntregues()" class="text-xs text-slate-500 hover:text-slate-300">Limpar</button>
-          </div>
-          <div id="listaEntregues" class="space-y-2"></div>
-        </div>
       </div>
 
       <!-- ========================================== -->
-      <!-- ABA 2: CONFERÊNCIA (CONDOMÍNIO)            -->
+      <!-- ABA 2: HISTÓRICO DE ESTACIONAMENTO         -->
+      <!-- ========================================== -->
+      <div id="abaHistorico" class="hidden space-y-4">
+        <div class="flex justify-between items-center">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">
+            Histórico de Permanência (<span id="contadorEntregues">0</span>)
+          </h2>
+          <button type="button" id="btnLimparEntregues" onclick="limparEntregues()" class="hidden text-xs text-slate-500 hover:text-rose-400">
+            Limpar histórico
+          </button>
+        </div>
+
+        <input type="text" id="buscaHistorico" oninput="renderizarEntregues()" placeholder="🔍 Filtrar histórico por placa, vaga ou valet..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-amber-500">
+
+        <div id="listaEntregues" class="space-y-2.5"></div>
+      </div>
+
+      <!-- ========================================== -->
+      <!-- ABA 3: CONFERÊNCIA (CONDOMÍNIO)            -->
       <!-- ========================================== -->
       <div id="abaConferencia" class="hidden space-y-5">
         
@@ -276,12 +330,16 @@
     </main>
 
     <!-- ========================================== -->
-    <!-- BARRA DE NAVEGAÇÃO INFERIOR (2 ABAS)       -->
+    <!-- BARRA DE NAVEGAÇÃO INFERIOR (3 ABAS)       -->
     <!-- ========================================== -->
     <nav class="fixed bottom-0 inset-x-0 bg-slate-800 border-t border-slate-700 z-30 flex shadow-2xl">
-      <button type="button" id="tabBtnEstacionar" onclick="mudarAba('estacionar')" class="flex-1 py-3 flex flex-col items-center justify-center gap-1 text-blue-400 border-t-2 border-blue-500 bg-slate-800 transition">
+      <button type="button" id="tabBtnValet" onclick="mudarAba('valet')" class="flex-1 py-3 flex flex-col items-center justify-center gap-1 text-blue-400 border-t-2 border-blue-500 bg-slate-800 transition">
         <span class="text-xl leading-none">🚗</span>
-        <span class="text-xs font-bold">Estacionar</span>
+        <span class="text-xs font-bold">Valet</span>
+      </button>
+      <button type="button" id="tabBtnHistorico" onclick="mudarAba('historico')" class="flex-1 py-3 flex flex-col items-center justify-center gap-1 text-slate-400 border-t-2 border-transparent hover:text-slate-200 transition">
+        <span class="text-xl leading-none">⏱️</span>
+        <span class="text-xs font-bold">Histórico</span>
       </button>
       <button type="button" id="tabBtnConferencia" onclick="mudarAba('conferencia')" class="flex-1 py-3 flex flex-col items-center justify-center gap-1 text-slate-400 border-t-2 border-transparent hover:text-slate-200 transition">
         <span class="text-xl leading-none">📋</span>
@@ -310,7 +368,8 @@
           <div class="text-xs text-slate-400">Veículo selecionado:</div>
           <div id="entregaVeiculoNome" class="text-sm font-bold text-white truncate">-</div>
           <div id="entregaVeiculoLocal" class="text-xs text-amber-300 truncate">-</div>
-          <div id="entregaOperadorRetirada" class="text-[11px] text-emerald-400 mt-1">Retirada por: -</div>
+          <div id="entregaEntradaInfo" class="text-[11px] text-slate-400 mt-0.5">Entrada: -</div>
+          <div id="entregaOperadorRetirada" class="text-[11px] text-emerald-400 mt-0.5">Retirada por: -</div>
         </div>
         <div id="entregaPlacaEsperada" class="hidden font-mono font-extrabold text-base bg-slate-950 text-white px-3 py-1.5 rounded-lg border border-slate-600 shrink-0">
           ---
@@ -367,7 +426,7 @@
         </div>
       </div>
 
-      <!-- Feedback de validação (usado em ambos os modos) -->
+      <!-- Feedback de validação -->
       <div id="feedbackEntrega" class="hidden rounded-xl p-3.5 border text-xs space-y-2.5">
         <div id="feedbackEntregaTitulo" class="font-bold text-sm"></div>
         <p id="feedbackEntregaMsg" class="leading-relaxed"></p>
@@ -440,6 +499,34 @@
     let historicoConferencia = [];
     let mediaStreamAtivo = null;
     let timerInterval = null;
+
+    // ==========================================
+    // UTILITÁRIOS DE DATA, HORA E DURAÇÃO
+    // ==========================================
+    function formatarDataHora(dateObj) {
+      const dia = String(dateObj.getDate()).padStart(2, '0');
+      const mes = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const hora = String(dateObj.getHours()).padStart(2, '0');
+      const min = String(dateObj.getMinutes()).padStart(2, '0');
+      return `${dia}/${mes} ${hora}:${min}`;
+    }
+
+    function calcularDuracaoPermanencia(tsInicio, tsFim) {
+      if (!tsInicio || !tsFim || tsFim < tsInicio) return 'Menos de 1 min';
+      const diffMs = tsFim - tsInicio;
+      const totalMin = Math.floor(diffMs / 60000);
+      if (totalMin < 1) return 'Menos de 1 min';
+
+      const dias = Math.floor(totalMin / 1440);
+      const horas = Math.floor((totalMin % 1440) / 60);
+      const mins = totalMin % 60;
+
+      const partes = [];
+      if (dias > 0) partes.push(`${dias}d`);
+      if (horas > 0) partes.push(`${horas}h`);
+      if (mins > 0 || partes.length === 0) partes.push(`${mins}min`);
+      return partes.join(' ');
+    }
 
     // ==========================================
     // 1. AUTENTICAÇÃO E VALIDAÇÃO DE CPF
@@ -547,28 +634,66 @@
       renderizarEntregues();
     });
 
+    function abrirSubTelaValet(subTela) {
+      fecharTodasCameras();
+
+      const home = document.getElementById('valetHome');
+      const telaEst = document.getElementById('valetTelaEstacionar');
+      const telaEnt = document.getElementById('valetTelaEntregar');
+
+      home.classList.add('hidden');
+      telaEst.classList.add('hidden');
+      telaEnt.classList.add('hidden');
+
+      if (subTela === 'estacionar') {
+        document.getElementById('headerTitle').textContent = 'Estacionar Veículo';
+        telaEst.classList.remove('hidden');
+      } else if (subTela === 'entregar') {
+        document.getElementById('headerTitle').textContent = 'Entregar Veículo';
+        document.getElementById('buscaPatio').value = '';
+        renderizarPatio();
+        telaEnt.classList.remove('hidden');
+        setTimeout(() => document.getElementById('buscaPatio').focus(), 100);
+      } else {
+        document.getElementById('headerTitle').textContent = 'Operação Valet';
+        renderizarPatio();
+        home.classList.remove('hidden');
+      }
+    }
+
     function mudarAba(novaAba) {
       fecharTodasCameras();
 
-      const tabEst = document.getElementById('tabBtnEstacionar');
+      const tabValet = document.getElementById('tabBtnValet');
+      const tabHist = document.getElementById('tabBtnHistorico');
       const tabConf = document.getElementById('tabBtnConferencia');
-      const abaEst = document.getElementById('abaEstacionar');
+
+      const abaValet = document.getElementById('abaValet');
+      const abaHist = document.getElementById('abaHistorico');
       const abaConf = document.getElementById('abaConferencia');
 
-      if (novaAba === 'estacionar') {
-        document.getElementById('headerTitle').textContent = 'Estacionar Veículo';
-        abaEst.classList.remove('hidden');
-        abaConf.classList.add('hidden');
+      const baseInativa = 'flex-1 py-3 flex flex-col items-center justify-center gap-1 text-slate-400 border-t-2 border-transparent hover:text-slate-200 transition';
+      tabValet.className = baseInativa;
+      tabHist.className = baseInativa;
+      tabConf.className = baseInativa;
 
-        tabEst.className = 'flex-1 py-3 flex flex-col items-center justify-center gap-1 text-blue-400 border-t-2 border-blue-500 bg-slate-800 transition';
-        tabConf.className = 'flex-1 py-3 flex flex-col items-center justify-center gap-1 text-slate-400 border-t-2 border-transparent hover:text-slate-200 transition';
+      abaValet.classList.add('hidden');
+      abaHist.classList.add('hidden');
+      abaConf.classList.add('hidden');
+
+      if (novaAba === 'valet') {
+        abaValet.classList.remove('hidden');
+        tabValet.className = 'flex-1 py-3 flex flex-col items-center justify-center gap-1 text-blue-400 border-t-2 border-blue-500 bg-slate-800 transition';
+        abrirSubTelaValet('home');
+      } else if (novaAba === 'historico') {
+        document.getElementById('headerTitle').textContent = 'Histórico de Estacionamento';
+        abaHist.classList.remove('hidden');
+        tabHist.className = 'flex-1 py-3 flex flex-col items-center justify-center gap-1 text-amber-400 border-t-2 border-amber-500 bg-slate-800 transition';
+        renderizarEntregues();
       } else {
         document.getElementById('headerTitle').textContent = 'Conferência de Vagas';
-        abaEst.classList.add('hidden');
         abaConf.classList.remove('hidden');
-
         tabConf.className = 'flex-1 py-3 flex flex-col items-center justify-center gap-1 text-indigo-400 border-t-2 border-indigo-500 bg-slate-800 transition';
-        tabEst.className = 'flex-1 py-3 flex flex-col items-center justify-center gap-1 text-slate-400 border-t-2 border-transparent hover:text-slate-200 transition';
       }
     }
 
@@ -933,12 +1058,14 @@ Regras:
         card.classList.remove('hidden');
         inputLocal.focus();
       } else {
+        const agora = new Date();
         const novoRegistro = {
-          id: Date.now(),
+          id: agora.getTime(),
+          timestampEntrada: agora.getTime(),
+          dataHoraEntrada: formatarDataHora(agora),
           placa: placaDetectada || 'SEM-PLACA',
           veiculo: veiculoDetectado || 'Veículo não identificado',
           local: localDetectado,
-          horaEntrada: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
           estacionadoPor: nomeValet
         };
 
@@ -975,12 +1102,14 @@ Regras:
       }
 
       if (registroPendenteId === null) {
+        const agora = new Date();
         const novoRegistro = {
-          id: Date.now(),
+          id: agora.getTime(),
+          timestampEntrada: agora.getTime(),
+          dataHoraEntrada: formatarDataHora(agora),
           placa: placaVal,
           veiculo: veiculoVal,
           local: localVal,
-          horaEntrada: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
           estacionadoPor: nomeValet
         };
         carrosEstacionados.unshift(novoRegistro);
@@ -1010,9 +1139,11 @@ Regras:
 
       veiculoEmEntrega = carro;
       const nomeValet = operadorAtual ? operadorAtual.nome : 'Operador';
+      const entradaExibicao = carro.dataHoraEntrada || carro.horaEntrada || carro.hora || '-';
 
       document.getElementById('entregaVeiculoNome').textContent = carro.veiculo;
       document.getElementById('entregaVeiculoLocal').textContent = `📍 ${carro.local}`;
+      document.getElementById('entregaEntradaInfo').textContent = `Entrada: ${entradaExibicao}`;
       document.getElementById('entregaOperadorRetirada').textContent = `Retirada por: ${nomeValet}`;
 
       const badgePlaca = document.getElementById('entregaPlacaEsperada');
@@ -1050,10 +1181,19 @@ Regras:
     }
 
     function concluirBaixaVeiculo(carro) {
+      const agora = new Date();
+      const tsSaida = agora.getTime();
+      const tsEntrada = carro.timestampEntrada || carro.id || tsSaida;
+      const duracao = calcularDuracaoPermanencia(tsEntrada, tsSaida);
       const nomeValetRetirada = operadorAtual ? operadorAtual.nome : 'Operador';
+
       const registroEntregue = {
         ...carro,
-        horaSaida: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+        timestampEntrada: tsEntrada,
+        dataHoraEntrada: carro.dataHoraEntrada || carro.horaEntrada || carro.hora || formatarDataHora(new Date(tsEntrada)),
+        timestampSaida: tsSaida,
+        dataHoraSaida: formatarDataHora(agora),
+        tempoPermanencia: duracao,
         entreguePor: nomeValetRetirada
       };
 
@@ -1154,15 +1294,17 @@ Regras:
     }
 
     function limparEntregues() {
+      if (!confirm('Deseja limpar todo o histórico de estacionamento?')) return;
       carrosEntregues = [];
       salvarPatioStorage();
       renderizarEntregues();
     }
 
     function renderizarPatio() {
-      const termo = (document.getElementById('buscaPatio').value || '').toLowerCase().trim();
+      const termo = (document.getElementById('buscaPatio')?.value || '').toLowerCase().trim();
       const lista = document.getElementById('listaPatio');
       document.getElementById('contadorPatio').textContent = carrosEstacionados.length;
+      document.getElementById('badgeQtdEstacionadosHome').textContent = carrosEstacionados.length;
 
       const filtrados = carrosEstacionados.filter(c =>
         c.placa.toLowerCase().includes(termo) ||
@@ -1178,52 +1320,97 @@ Regras:
         return;
       }
 
-      lista.innerHTML = filtrados.map(item => `
-        <div class="bg-slate-800 border border-slate-700 rounded-xl p-3.5 flex items-center justify-between gap-3 shadow">
-          <div class="space-y-1 min-w-0">
-            <div class="flex items-center gap-2">
-              <span class="font-mono font-extrabold text-sm bg-slate-950 text-white px-2 py-0.5 rounded border border-slate-600">${item.placa}</span>
-              <span class="text-[11px] text-slate-400">${item.horaEntrada || item.hora || ''}</span>
+      lista.innerHTML = filtrados.map(item => {
+        const entradaStr = item.dataHoraEntrada || item.horaEntrada || item.hora || '-';
+        return `
+          <div class="bg-slate-800 border border-slate-700 rounded-xl p-3.5 flex items-center justify-between gap-3 shadow">
+            <div class="space-y-1 min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-mono font-extrabold text-sm bg-slate-950 text-white px-2 py-0.5 rounded border border-slate-600">${item.placa}</span>
+                <span class="text-[11px] font-mono text-blue-300 bg-blue-950/60 border border-blue-500/30 px-2 py-0.5 rounded">🕒 ${entradaStr}</span>
+              </div>
+              <div class="text-sm font-bold text-amber-300 truncate">📍 ${item.local}</div>
+              <div class="text-xs text-slate-300 truncate">${item.veiculo}</div>
+              <div class="text-[11px] text-slate-400 truncate">Estacionado por: <span class="text-slate-200 font-medium">${item.estacionadoPor || 'Não informado'}</span></div>
             </div>
-            <div class="text-sm font-bold text-amber-300 truncate">📍 ${item.local}</div>
-            <div class="text-xs text-slate-300 truncate">${item.veiculo}</div>
-            <div class="text-[11px] text-slate-400 truncate">Estacionado por: <span class="text-slate-200 font-medium">${item.estacionadoPor || 'Não informado'}</span></div>
+            <button type="button" onclick="abrirConfirmacaoEntrega(${item.id})" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-2.5 rounded-lg shrink-0 transition shadow">
+              Entregue
+            </button>
           </div>
-          <button type="button" onclick="abrirConfirmacaoEntrega(${item.id})" class="bg-slate-700 hover:bg-emerald-600 text-slate-200 hover:text-white text-xs font-bold px-3 py-2.5 rounded-lg shrink-0 transition">
-            Entregue
-          </button>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     function renderizarEntregues() {
-      const secao = document.getElementById('secaoEntregues');
       const lista = document.getElementById('listaEntregues');
+      const btnLimpar = document.getElementById('btnLimparEntregues');
+      const termo = (document.getElementById('buscaHistorico')?.value || '').toLowerCase().trim();
+
       document.getElementById('contadorEntregues').textContent = carrosEntregues.length;
 
       if (carrosEntregues.length === 0) {
-        secao.classList.add('hidden');
+        btnLimpar.classList.add('hidden');
+        lista.innerHTML = `<div class="text-center py-10 text-xs text-slate-500 bg-slate-800/40 rounded-xl border border-slate-800">
+          Nenhum veículo entregue registrado no histórico ainda.
+        </div>`;
         return;
       }
 
-      secao.classList.remove('hidden');
-      lista.innerHTML = carrosEntregues.map(item => `
-        <div class="bg-slate-800/50 border border-slate-800 rounded-xl p-3 text-xs space-y-1">
-          <div class="flex items-center justify-between">
-            <span class="font-mono font-bold text-slate-200">${item.placa} • ${item.veiculo}</span>
-            <span class="text-[11px] text-emerald-400 font-mono">Saída ${item.horaSaida}</span>
+      btnLimpar.classList.remove('hidden');
+
+      const filtrados = carrosEntregues.filter(c =>
+        c.placa.toLowerCase().includes(termo) ||
+        c.veiculo.toLowerCase().includes(termo) ||
+        c.local.toLowerCase().includes(termo) ||
+        (c.estacionadoPor || '').toLowerCase().includes(termo) ||
+        (c.entreguePor || '').toLowerCase().includes(termo)
+      );
+
+      if (filtrados.length === 0) {
+        lista.innerHTML = `<div class="text-center py-8 text-xs text-slate-500 bg-slate-800/40 rounded-xl border border-slate-800">
+          Nenhum registro encontrado para essa busca.
+        </div>`;
+        return;
+      }
+
+      lista.innerHTML = filtrados.map(item => {
+        const entradaExib = item.dataHoraEntrada || item.horaEntrada || '-';
+        const saidaExib = item.dataHoraSaida || item.horaSaida || '-';
+        const permanencia = item.tempoPermanencia || calcularDuracaoPermanencia(item.timestampEntrada, item.timestampSaida);
+
+        return `
+          <div class="bg-slate-800 border border-slate-700 rounded-xl p-3.5 text-xs space-y-2 shadow">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="font-mono font-extrabold text-sm bg-slate-950 text-white px-2 py-0.5 rounded border border-slate-600 shrink-0">${item.placa}</span>
+                <span class="font-semibold text-slate-200 truncate">${item.veiculo}</span>
+              </div>
+              <span class="bg-amber-500/20 border border-amber-500/40 text-amber-300 font-mono font-bold text-[11px] px-2.5 py-0.5 rounded-full shrink-0">
+                ⏱️ ${permanencia}
+              </span>
+            </div>
+
+            <div class="text-amber-300/90 font-medium">📍 ${item.local}</div>
+
+            <div class="grid grid-cols-2 gap-2 bg-slate-900/70 rounded-lg p-2 border border-slate-700/70 text-[11px]">
+              <div>
+                <div class="text-slate-400">Entrada</div>
+                <div class="font-mono font-semibold text-slate-200">${entradaExib}</div>
+                <div class="text-slate-400 truncate">Por: ${item.estacionadoPor || '-'}</div>
+              </div>
+              <div>
+                <div class="text-slate-400">Saída</div>
+                <div class="font-mono font-semibold text-emerald-400">${saidaExib}</div>
+                <div class="text-slate-400 truncate">Por: ${item.entreguePor || '-'}</div>
+              </div>
+            </div>
           </div>
-          <div class="text-[11px] text-slate-400 flex flex-wrap gap-x-3">
-            <span>📍 ${item.local}</span>
-            <span>Entrada: <strong class="text-slate-300">${item.estacionadoPor || '-'}</strong></span>
-            <span>Retirado por: <strong class="text-emerald-300">${item.entreguePor || '-'}</strong></span>
-          </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     // ==========================================
-    // 6. LÓGICA ABA 2: CONFERÊNCIA (CONDOMÍNIO)
+    // 6. LÓGICA ABA 3: CONFERÊNCIA (CONDOMÍNIO)
     // ==========================================
     function normalizarTexto(str) {
       return (str || '').toString().trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
